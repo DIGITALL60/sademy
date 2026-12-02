@@ -1,5 +1,5 @@
 // Sademy Service Worker - PWA Offline & Cache Manager
-const CACHE_NAME = 'sademy-v20261015_apple';
+const CACHE_NAME = 'sademy-v20261202_final';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -39,7 +39,7 @@ self.addEventListener('activate', (event) => {
 
 // Estrategia Network First con fallback a Cache
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || event.request.url.includes('/api/')) return;
 
   event.respondWith(
     fetch(event.request)

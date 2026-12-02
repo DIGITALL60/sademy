@@ -45,7 +45,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Estilos del Design System Sademy -->
-  <link rel="stylesheet" href="css/style.css?v=20261017_seamless_header">
+  <link rel="stylesheet" href="css/style.css?v=20261202_final">
+  <link rel="stylesheet" href="css/pixelperfect.css?v=20261202_final">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <!-- Google Identity Services (GIS) Oficial -->
   <meta name="google-signin-client_id" content="150112955028-3danfpt2d6icf35kgkqk910f6bdkab83.apps.googleusercontent.com">
@@ -298,6 +301,782 @@
        ======================================================================== -->
   <main id="main-content">
   <div id="apartado-view-guest" class="apartado-view active">
+
+  <!-- ========================================================================
+       SADEMY APP SHELL · DISEÑO PIXEL PERFECT (6 PANTALLAS + NAVEGACIÓN)
+       ======================================================================== -->
+  <div id="sademy-app-shell" class="sp-app-shell">
+
+    <!-- HEADER ESCRITORIO FULL-WIDTH (>= 768px) -->
+    <header class="sp-desktop-full-header">
+      <div class="sp-desktop-header-inner">
+        <div class="sp-brand-block">
+          <div class="sp-brand-row" onclick="SademyPP.switchBottomNav('inicio')">
+            <img src="assets/mascot-clean.png" alt="Mascota Sademy" class="sp-mascot-sm">
+            <span class="sp-wordmark">sademy</span>
+          </div>
+          <button type="button" class="sp-location-pill-desk" onclick="openLocationModal()" title="Cambiar barrio o activar GPS">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#197751" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span id="sp-city-label-desk">Villa María, Córdoba</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+
+        <nav class="sp-desktop-links" aria-label="Navegación principal">
+          <button type="button" class="sp-desktop-nav-item active" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">Inicio</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">Profesionales</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">Oficios</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">Cuenta & API</button>
+        </nav>
+
+        <div class="sp-desktop-header-actions">
+          <button type="button" class="sp-desk-pro-btn" onclick="openProDashboardModal('crm', 'balance')">Soy Profesional</button>
+          <button type="button" class="sp-desk-login-btn" onclick="openAuthModal('login')">Iniciar Sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- PANTALLAS 1 & 2: INICIO (PROGRAMADO / URGENTE) -->
+    <section id="sp-screen-home" class="sp-screen active sp-screen-pad">
+      <div class="sp-hero-stage">
+      <div class="sp-hero-inner">
+      <header class="sp-topbar">
+        <div class="sp-brand-block">
+          <div class="sp-brand-row" onclick="SademyPP.switchBottomNav('inicio')">
+            <img src="assets/mascot-clean.png" alt="Mascota Sademy" class="sp-mascot-sm">
+            <span class="sp-wordmark">sademy</span>
+          </div>
+          <button type="button" class="sp-location-btn" onclick="openLocationModal()" title="Cambiar barrio o ciudad">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span id="sp-city-label">Villa María, Córdoba</span>
+          </button>
+        </div>
+        <button type="button" class="sp-circle-icon-btn" onclick="SademyPP.switchBottomNav('cuenta')" aria-label="Mi cuenta">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        </button>
+      </header>
+
+      <!-- Selector Programado / Urgente + Trust Chips en Desktop -->
+      <div class="sp-mode-bar-row">
+      <div class="sp-mode-tabs" role="tablist" aria-label="Modo de contratación">
+        <button type="button" id="sp-tab-programado" class="sp-mode-tab is-programado-active" onclick="SademyPP.setHomeMode('programado')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span>Programado</span>
+        </button>
+        <button type="button" id="sp-tab-urgente" class="sp-mode-tab" onclick="SademyPP.setHomeMode('urgente')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          <span>Urgente</span>
+        </button>
+      </div>
+      <div class="sp-desk-trust-pills">
+        <span>✓ Matrículas verificadas</span>
+        <span>✓ Custodia con PIN</span>
+        <span>✓ Garantía 6 meses</span>
+      </div>
+      </div>
+
+      <!-- PANTALLA 1: INICIO · PROGRAMADO -->
+      <div id="sp-pane-programado">
+        <div class="sp-home-prog-grid">
+          <div class="sp-hero-card">
+            <div class="sp-hero-card-body">
+              <h1 class="sp-hero-title">Encontrá profesionales de confianza para tu hogar.</h1>
+              <p class="sp-hero-sub">Compará presupuestos y elegí cuándo querés que vaya.</p>
+
+              <div class="sp-search-frame">
+                <span class="sp-search-frame-label">¿Qué trabajo necesitás?</span>
+                <div class="sp-cream-field">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111C18" stroke-width="2.1"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  <input type="text" id="sp-home-job-input" placeholder="Ej: instalar luz en cocina" onkeydown="if(event.key==='Enter') SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
+                </div>
+
+                <button type="button" class="sp-schedule-picker-btn" onclick="SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
+                  <span class="sp-schedule-picker-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#197751" stroke-width="2.1"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Elegí día y horario</span>
+                  </span>
+                  <span class="sp-schedule-picker-opt">Opcional</span>
+                </button>
+
+                <button type="button" class="sp-btn-green-pill" style="margin-top: 12px;" onclick="SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                  <span>Buscar profesionales</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-home-trades-col">
+            <div class="sp-section-header">
+              <h2 class="sp-section-title">Oficios más buscados</h2>
+              <button type="button" class="sp-link-green" onclick="SademyPP.switchBottomNav('oficios')">Ver todos</button>
+            </div>
+
+            <div class="sp-trades-3col">
+              <div class="sp-trade-tile" onclick="SademyPP.startScheduleFromHome('Plomería', 'plomeria')">
+                <div class="sp-trade-tile-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+                </div>
+                <div class="sp-trade-tile-name">Plomería</div>
+                <div class="sp-trade-tile-count">124 pros</div>
+              </div>
+
+              <div class="sp-trade-tile" onclick="SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
+                <div class="sp-trade-tile-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                </div>
+                <div class="sp-trade-tile-name">Electricidad</div>
+                <div class="sp-trade-tile-count">98 pros</div>
+              </div>
+
+              <div class="sp-trade-tile" onclick="SademyPP.startScheduleFromHome('Gasistas', 'gas')">
+                <div class="sp-trade-tile-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                </div>
+                <div class="sp-trade-tile-name">Gasistas</div>
+                <div class="sp-trade-tile-count">76 matric.</div>
+              </div>
+
+              <div class="sp-trade-tile" onclick="SademyPP.startScheduleFromHome('Albañilería', 'albanileria')">
+                <div class="sp-trade-tile-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 9v6M15 9v6"></path></svg>
+                </div>
+                <div class="sp-trade-tile-name">Albañilería</div>
+                <div class="sp-trade-tile-count">84 espec.</div>
+              </div>
+
+              <div class="sp-trade-tile" onclick="SademyPP.startScheduleFromHome('Pintura', 'pintura')">
+                <div class="sp-trade-tile-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v7"></path><path d="M3 11h18v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-2z"></path></svg>
+                </div>
+                <div class="sp-trade-tile-name">Pintura</div>
+                <div class="sp-trade-tile-count">115 pros</div>
+              </div>
+
+              <div class="sp-trade-tile" onclick="SademyPP.startScheduleFromHome('Cerrajería', 'cerrajeria')">
+                <div class="sp-trade-tile-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+                <div class="sp-trade-tile-name">Cerrajería</div>
+                <div class="sp-trade-tile-count">42 guardia</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA 2: INICIO · URGENTE -->
+      <div id="sp-pane-urgente" style="display: none;">
+        <div class="sp-hero-card sp-urgente-card">
+          <div class="sp-urgente-map-box">
+            <div class="sp-dark-status-pill">
+              <span class="sp-green-live-dot"></span>
+              <span id="sp-urgente-avail-count">4 profesionales disponibles ahora</span>
+            </div>
+            <div id="sp-leaflet-urgente" class="sp-leaflet-canvas"></div>
+          </div>
+
+          <div class="sp-hero-card-body">
+            <h1 class="sp-hero-title">Un profesional en tu casa, lo antes posible.</h1>
+            <p class="sp-hero-sub">Seguí en vivo cómo viene hacia vos.</p>
+
+            <span class="sp-search-frame-label">¿Qué pasó?</span>
+            <div class="sp-emergency-grid">
+              <button type="button" class="sp-emergency-chip selected" onclick="SademyPP.selectEmergency('luz', 'Sin luz o chispas', 'Electricidad', this)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                <span>Sin luz o chispas</span>
+              </button>
+              <button type="button" class="sp-emergency-chip" onclick="SademyPP.selectEmergency('agua', 'Pérdida de agua', 'Plomería', this)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+                <span>Pérdida de agua</span>
+              </button>
+              <button type="button" class="sp-emergency-chip" onclick="SademyPP.selectEmergency('gas', 'Olor a gas', 'Gasistas', this)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                <span>Olor a gas</span>
+              </button>
+              <button type="button" class="sp-emergency-chip" onclick="SademyPP.selectEmergency('cerradura', 'Cerradura trabada', 'Cerrajería', this)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span>Cerradura trabada</span>
+              </button>
+            </div>
+
+            <button type="button" class="sp-btn-amber-pill" onclick="SademyPP.startUrgentFlow()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#111C18"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <span>Pedir profesional ahora</span>
+            </button>
+            <div class="sp-escrow-caption">Pago protegido en custodia · Garantía Sademy</div>
+          </div>
+        </div>
+      </div>
+      </div> <!-- /.sp-hero-inner -->
+      </div> <!-- /.sp-hero-stage -->
+
+      <!-- SECCIONES COMPLETAS DE ESCRITORIO (>= 768px) -->
+      <div class="sp-desktop-showcase">
+        <!-- Banda oscura de métricas y garantías -->
+        <div class="sp-desk-metrics-band">
+          <div class="sp-desk-metrics-inner">
+            <div class="sp-desk-metric">
+              <strong>142+</strong>
+              <span>Profesionales matriculados en Villa María</span>
+            </div>
+            <div class="sp-desk-metric">
+              <strong>99.2%</strong>
+              <span>Conformidad en trabajos liberados con PIN</span>
+            </div>
+            <div class="sp-desk-metric">
+              <strong>6 Meses</strong>
+              <span>Garantía escrita y seguro antidaños</span>
+            </div>
+            <div class="sp-desk-metric">
+              <strong>+54 9 353 441-8212</strong>
+              <span>Atención y alertas oficiales por WhatsApp</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Profesionales Verificados Cerca Tuyo -->
+        <div class="sp-desk-section sp-desk-pros-wrap">
+          <div class="sp-desk-section-inner">
+            <div class="sp-desk-section-head">
+              <div>
+                <h2>Profesionales verificados en Villa María</h2>
+                <p>Calculamos distancia real desde tu barrio y mostramos matrículas habilitadas.</p>
+              </div>
+              <button type="button" class="sp-btn-outline-pill" style="width:auto; padding:10px 18px;" onclick="SademyPP.switchBottomNav('buscar')">
+                Ver directorio completo →
+              </button>
+            </div>
+            <div id="sp-desktop-pros-grid" class="sp-desk-pros-grid"></div>
+          </div>
+        </div>
+
+        <!-- Cómo funciona la custodia Sademy -->
+        <div class="sp-desk-section sp-desk-how-wrap">
+          <div class="sp-desk-section-inner">
+            <div class="sp-desk-section-head">
+              <div>
+                <h2>Cómo funciona la custodia Sademy</h2>
+                <p>Contratá con tranquilidad desde cualquier dispositivo, sin sorpresas en el precio.</p>
+              </div>
+            </div>
+            <div class="sp-desk-steps-grid">
+              <div class="sp-desk-step-card">
+                <div class="sp-desk-step-num">1</div>
+                <h3>Elegí Programado o Urgente</h3>
+                <p>Compará presupuestos por día y horario, o pedí asistencia inmediata siguiendo al profesional en el mapa en vivo.</p>
+              </div>
+              <div class="sp-desk-step-card">
+                <div class="sp-desk-step-num">2</div>
+                <h3>Pago protegido en custodia</h3>
+                <p>El monto queda resguardado en Sademy Escrow hasta que el trabajo termine. Incluye seguro antidaños.</p>
+              </div>
+              <div class="sp-desk-step-card">
+                <div class="sp-desk-step-num">3</div>
+                <h3>Liberás con tu PIN de 4 dígitos</h3>
+                <p>Cuando verificás que quedó perfecto, ingresás tu PIN, calificás al técnico y se emite el comprobante.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer profesional completo -->
+        <footer class="sp-desk-footer">
+          <div class="sp-desk-footer-inner">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="assets/mascot-clean.png" alt="Sademy" style="width:32px; height:32px; object-fit:contain; background:#FFFFFF; border-radius:8px; padding:3px;">
+              <div>
+                <div style="font-size:16px; font-weight:800; color:#FFFFFF;">sademy</div>
+                <div style="font-size:12.5px; color:#9CA3AF;">Marketplace de servicios y oficios verificados · Villa María, Córdoba</div>
+              </div>
+            </div>
+            <div class="sp-desk-footer-links">
+              <button type="button" onclick="SademyPP.switchBottomNav('inicio')">Inicio</button>
+              <button type="button" onclick="SademyPP.switchBottomNav('buscar')">Profesionales</button>
+              <button type="button" onclick="SademyPP.switchBottomNav('oficios')">Oficios</button>
+              <button type="button" onclick="openProDashboardModal('crm', 'balance')">CRM Profesional</button>
+              <button type="button" onclick="SademyPP.switchBottomNav('cuenta')">WhatsApp API</button>
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Bottom Nav (Pantallas 1 & 2 móvil) -->
+      <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
+        <button type="button" class="sp-nav-item active" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Buscar</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+          <span>Oficios</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span>Cuenta</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- PANTALLA 3: AGENDAR UNA CITA -->
+    <section id="sp-screen-schedule" class="sp-screen">
+      <div class="sp-subpage-header">
+        <div class="sp-subpage-header-left">
+          <button type="button" class="sp-back-btn" onclick="SademyPP.goScreen('home')" aria-label="Volver">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div>
+            <h1 class="sp-subpage-title">Agendar una cita</h1>
+            <div id="sp-schedule-sub" class="sp-subpage-sub">Electricidad · Villa María</div>
+          </div>
+        </div>
+        <img src="assets/mascot-clean.png" alt="Sademy" class="sp-mascot-sm">
+      </div>
+
+      <div class="sp-schedule-layout">
+        <div class="sp-schedule-left">
+          <div class="sp-pedido-box">
+            <div class="sp-pedido-label">TU PEDIDO</div>
+            <div id="sp-schedule-pedido-text" class="sp-pedido-text">Colocar luminarias LED bajo alacena y revisar la térmica del tablero.</div>
+          </div>
+
+          <h2 class="sp-field-title">¿Qué día?</h2>
+          <div id="sp-days-container" class="sp-days-row"></div>
+
+          <h2 class="sp-field-title">¿En qué horario?</h2>
+          <div id="sp-slots-container" class="sp-slots-grid"></div>
+        </div>
+
+        <div class="sp-schedule-right">
+          <h2 class="sp-field-title">Elegí tu profesional</h2>
+          <div id="sp-schedule-pros" class="sp-pro-pick-list"></div>
+
+          <div class="sp-mint-breakdown">
+            <div class="sp-mint-row">
+              <span>Mano de obra y materiales</span>
+              <span id="sp-breakdown-labor">$21.000</span>
+            </div>
+            <div class="sp-mint-row">
+              <span>Garantía y seguro antidaños</span>
+              <span id="sp-breakdown-ins">$1.800</span>
+            </div>
+            <div class="sp-mint-row total">
+              <span>Total protegido en custodia</span>
+              <span id="sp-breakdown-total">$22.800</span>
+            </div>
+          </div>
+
+          <div class="sp-sticky-footer-cta">
+            <button type="button" id="sp-schedule-confirm-btn" class="sp-btn-green-pill" onclick="SademyPP.confirmScheduledOrder()">
+              Confirmar con Sofía L. · lunes 30, 8:00 hs
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 4: URGENTE · BUSCANDO -->
+    <section id="sp-screen-urgent-searching" class="sp-screen">
+      <div class="sp-map-split-layout">
+      <div class="sp-map-hero">
+        <div class="sp-map-overlay-bar">
+          <button type="button" class="sp-back-btn" onclick="SademyPP.goScreen('home')" aria-label="Volver">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="sp-map-center-pill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="#F2A629"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span id="sp-searching-pill-text">Urgente · Sin luz o chispas</span>
+          </div>
+        </div>
+        <div id="sp-leaflet-searching" class="sp-leaflet-canvas"></div>
+      </div>
+
+      <div class="sp-sheet">
+        <div class="sp-grab-handle"></div>
+        <div class="sp-sheet-mascot-head">
+          <img src="assets/mascot-clean.png" alt="Sademy" class="sp-mascot-sm" style="width:38px; height:38px;">
+          <div>
+            <div id="sp-searching-count-title" style="font-size:17px; font-weight:800; color:#111C18; line-height:1.15;">2 profesionales respondieron</div>
+            <div style="font-size:12.5px; color:#5C6660; margin-top:2px;">Calculado por cercanía real GPS en Villa María</div>
+          </div>
+        </div>
+
+        <div id="sp-searching-offers-list"></div>
+
+        <div class="sp-mint-banner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#197751" stroke-width="2" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+          <span>Tu pago queda en custodia hasta que des el PIN de conformidad.</span>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 5: URGENTE · EN CAMINO -->
+    <section id="sp-screen-urgent-tracking" class="sp-screen">
+      <div class="sp-map-split-layout">
+      <div class="sp-map-hero" style="height: 300px;">
+        <div class="sp-map-overlay-bar">
+          <button type="button" class="sp-back-btn" onclick="SademyPP.goScreen('urgent-searching')" aria-label="Volver">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="sp-map-right-pill">
+            <span class="sp-green-live-dot"></span>
+            <span>En vivo</span>
+          </div>
+        </div>
+        <div id="sp-leaflet-tracking" class="sp-leaflet-canvas"></div>
+      </div>
+
+      <div class="sp-sheet">
+        <div class="sp-grab-handle"></div>
+        <div id="sp-track-status-line" style="font-size:13px; font-weight:700; color:#197751;">Marcos va camino a tu casa</div>
+        <div class="sp-eta-row">
+          <h1 id="sp-track-eta-line" class="sp-eta-title">Llega en 6 min</h1>
+          <span id="sp-track-dist-line" style="font-size:13.5px; color:#5C6660; font-weight:600;">0,8 km</span>
+        </div>
+
+        <div class="sp-steps-4">
+          <div class="sp-step-col" onclick="SademyPP.setTrackingStep(1)">
+            <div id="sp-step-bar-1" class="sp-step-bar done"></div>
+            <div id="sp-step-lbl-1" class="sp-step-label done">Aceptó</div>
+          </div>
+          <div class="sp-step-col" onclick="SademyPP.setTrackingStep(2)">
+            <div id="sp-step-bar-2" class="sp-step-bar done"></div>
+            <div id="sp-step-lbl-2" class="sp-step-label done">En camino</div>
+          </div>
+          <div class="sp-step-col" onclick="SademyPP.setTrackingStep(3)">
+            <div id="sp-step-bar-3" class="sp-step-bar"></div>
+            <div id="sp-step-lbl-3" class="sp-step-label">Llegó</div>
+          </div>
+          <div class="sp-step-col" onclick="SademyPP.setTrackingStep(4)">
+            <div id="sp-step-bar-4" class="sp-step-bar"></div>
+            <div id="sp-step-lbl-4" class="sp-step-label">Trabajando</div>
+          </div>
+        </div>
+
+        <div class="sp-offer-card">
+          <div class="sp-pro-pick-left">
+            <div id="sp-track-pro-avatar" class="sp-initials-circle">MR</div>
+            <div>
+              <div class="sp-pro-pick-name"><span id="sp-track-pro-name">Marcos R.</span> <span id="sp-track-pro-badge" class="sp-badge-mint">VERIFICADO</span></div>
+              <div id="sp-track-pro-sub" class="sp-pro-pick-meta">Electricista · COPIME #4829 · 4,9 (38 trabajos)</div>
+            </div>
+          </div>
+          <div class="sp-pro-actions-2">
+            <button type="button" class="sp-btn-green-pill" style="padding:10px 12px; font-size:13.5px;" onclick="SademyPP.openTrackChat()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <span>Chatear</span>
+            </button>
+            <button type="button" class="sp-btn-outline-pill" onclick="SademyPP.callTrackedPro()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+              <span>Llamar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sp-escrow-2col">
+          <div class="sp-pin-card">
+            <div class="sp-micro-label">TU PIN DE CONFORMIDAD</div>
+            <div id="sp-track-pin" class="sp-pin-digits-text">7 4 1 2</div>
+          </div>
+          <div class="sp-amount-card">
+            <div class="sp-micro-label" style="color:#5C6660;">EN CUSTODIA</div>
+            <div id="sp-track-escrow" class="sp-amount-val-text">$26.300</div>
+          </div>
+        </div>
+
+        <div class="sp-escrow-caption" style="margin-top:12px;">Dale el PIN solo cuando el trabajo esté terminado a tu gusto.</div>
+
+        <button type="button" class="sp-btn-green-pill" style="margin-top:12px;" onclick="SademyPP.goScreen('completed')">
+          Finalizar y liberar pago con PIN →
+        </button>
+      </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 6: ¡TRABAJO TERMINADO! -->
+    <section id="sp-screen-completed" class="sp-screen">
+      <div class="sp-complete-wrap">
+        <div class="sp-complete-topbar">
+          <button type="button" class="sp-back-btn" onclick="SademyPP.goScreen('urgent-tracking')" aria-label="Volver">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span style="font-size:18px; font-weight:800; color:#111C18; letter-spacing:-0.03em;">sademy</span>
+          <span style="width:38px;"></span>
+        </div>
+
+        <img src="assets/mascot-clean.png" alt="Sademy" class="sp-complete-mascot">
+        <h1 class="sp-complete-title">¡Trabajo terminado!</h1>
+        <p class="sp-complete-sub">Revisá que todo haya quedado perfecto. Si estás conforme, liberá el pago con tu PIN.</p>
+
+        <div class="sp-offer-card" style="margin-bottom: 18px;">
+          <div class="sp-pro-pick-left">
+            <div id="sp-comp-avatar" class="sp-initials-circle">MR</div>
+            <div>
+              <div id="sp-comp-pro-title" class="sp-pro-pick-name">Marcos R. · Electricista</div>
+              <div id="sp-comp-job-sub" class="sp-pro-pick-meta">Luminarias LED + revisión de tablero</div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid #F1ECE0;">
+            <span style="font-size:13.5px; font-weight:600; color:#111C18;">Total en custodia</span>
+            <strong id="sp-comp-amount" style="font-size:15.5px; font-weight:800; color:#111C18;">$26.300</strong>
+          </div>
+        </div>
+
+        <div style="text-align:center; font-size:13.5px; font-weight:700; color:#111C18;">Ingresá tu PIN de 4 dígitos</div>
+        <div class="sp-pin-boxes">
+          <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-0" class="sp-pin-box-input" value="7" oninput="SademyPP.handlePinInput(0, this)" onkeydown="SademyPP.handlePinKeydown(0, event)">
+          <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-1" class="sp-pin-box-input" value="4" oninput="SademyPP.handlePinInput(1, this)" onkeydown="SademyPP.handlePinKeydown(1, event)">
+          <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-2" class="sp-pin-box-input" value="1" oninput="SademyPP.handlePinInput(2, this)" onkeydown="SademyPP.handlePinKeydown(2, event)">
+          <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-3" class="sp-pin-box-input is-last-active" value="2" oninput="SademyPP.handlePinInput(3, this)" onkeydown="SademyPP.handlePinKeydown(3, event)">
+        </div>
+
+        <div style="text-align:center; font-size:13.5px; font-weight:700; color:#111C18;">¿Cómo fue tu experiencia?</div>
+        <div id="sp-stars-container" class="sp-stars-row"></div>
+
+        <div style="margin-top:auto;">
+          <button type="button" class="sp-btn-green-pill" onclick="SademyPP.releaseEscrowAndReview()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Liberar pago y publicar reseña</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA SECUNDARIA: BUSCAR PROFESIONALES -->
+    <section id="sp-screen-buscar" class="sp-screen sp-screen-pad">
+      <header class="sp-topbar">
+        <div class="sp-brand-block">
+          <div class="sp-brand-row" onclick="SademyPP.switchBottomNav('inicio')">
+            <img src="assets/mascot-clean.png" alt="Sademy" class="sp-mascot-sm">
+            <span class="sp-wordmark">Buscar</span>
+          </div>
+          <span style="font-size:12.5px; color:#5C6660;">Profesionales verificados en tu zona</span>
+        </div>
+        <nav class="sp-desktop-nav" aria-label="Navegación escritorio">
+          <button type="button" class="sp-desktop-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">Inicio</button>
+          <button type="button" class="sp-desktop-nav-item active" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">Buscar</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">Oficios</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">Cuenta</button>
+        </nav>
+        <button type="button" class="sp-circle-icon-btn" onclick="openLocationModal()" aria-label="Ubicación">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#197751" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+        </button>
+      </header>
+
+      <div class="sp-desk-page-header">
+        <div>
+          <span class="sp-page-eyebrow">DIRECTORIO VERIFICADO · VILLA MARÍA</span>
+          <h1 class="sp-page-h1">Profesionales matriculados cerca tuyo</h1>
+          <p class="sp-page-p">Ordenados por distancia real GPS. Compará reputación, matrícula oficial y tarifa base.</p>
+        </div>
+        <button type="button" class="sp-btn-amber-pill" style="width:auto; padding:11px 20px;" onclick="SademyPP.switchBottomNav('inicio'); SademyPP.setHomeMode('urgente');">
+          ⚡ Pedir Urgencia Ahora
+        </button>
+      </div>
+
+      <div class="sp-cream-field" style="background:#FFFFFF; border:1.5px solid #D5CEBC; margin-bottom:14px; padding: 13px 16px;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5C6660" stroke-width="2.1"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Buscar electricista, plomero, gasista, barrio o matrícula..." oninput="SademyPP.setSearchQuery(this.value)">
+      </div>
+
+      <div id="sp-buscar-chips" class="sp-chip-scroll"></div>
+      <div class="sp-buscar-split">
+        <div id="sp-buscar-list"></div>
+        <aside class="sp-buscar-map-aside">
+          <div class="sp-buscar-map-card">
+            <div style="padding:14px 16px; border-bottom:1px solid #E4DFD2; display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:14px; color:#111C18;">Mapa en vivo · Villa María</strong>
+              <button type="button" class="sp-link-green" onclick="openLocationModal()">Cambiar zona</button>
+            </div>
+            <div id="sp-leaflet-buscar" class="sp-leaflet-canvas" style="height:420px;"></div>
+          </div>
+        </aside>
+      </div>
+
+      <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
+        <button type="button" class="sp-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="sp-nav-item active" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Buscar</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+          <span>Oficios</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span>Cuenta</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- VISTA SECUNDARIA: TODOS LOS OFICIOS -->
+    <section id="sp-screen-oficios" class="sp-screen sp-screen-pad">
+      <header class="sp-topbar">
+        <div class="sp-brand-block">
+          <div class="sp-brand-row" onclick="SademyPP.switchBottomNav('inicio')">
+            <img src="assets/mascot-clean.png" alt="Sademy" class="sp-mascot-sm">
+            <span class="sp-wordmark">Oficios</span>
+          </div>
+          <span style="font-size:12.5px; color:#5C6660;">Elegí el servicio que necesitás hoy</span>
+        </div>
+        <nav class="sp-desktop-nav" aria-label="Navegación escritorio">
+          <button type="button" class="sp-desktop-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">Inicio</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">Buscar</button>
+          <button type="button" class="sp-desktop-nav-item active" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">Oficios</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">Cuenta</button>
+        </nav>
+        <button type="button" class="sp-circle-icon-btn" onclick="SademyPP.switchBottomNav('cuenta')" aria-label="Mi cuenta">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        </button>
+      </header>
+
+      <div class="sp-desk-page-header">
+        <div>
+          <span class="sp-page-eyebrow">CATÁLOGO DE SERVICIOS · GARANTÍA 6 MESES</span>
+          <h1 class="sp-page-h1">Oficios verificados para cada necesidad</h1>
+          <p class="sp-page-p">Seleccioná un rubro para ver precios de referencia, tareas incluidas y agendar con profesionales matriculados.</p>
+        </div>
+        <button type="button" class="sp-btn-amber-pill" style="width:auto; padding:11px 20px;" onclick="SademyPP.switchBottomNav('inicio'); SademyPP.setHomeMode('urgente');">
+          ⚡ Asistencia Urgente 24h
+        </button>
+      </div>
+
+      <div id="sp-oficios-full-grid" class="sp-trades-3col"></div>
+
+      <div class="sp-oficios-guarantee-strip">
+        <div>
+          <strong>Todos los trabajos incluyen Custodia Escrow y Garantía Sademy</strong>
+          <span>Tu pago se resguarda hasta que ingreses tu PIN de conformidad de 4 dígitos al finalizar.</span>
+        </div>
+        <button type="button" class="sp-btn-green-pill" style="width:auto; padding:11px 22px;" onclick="SademyPP.switchBottomNav('buscar')">
+          Explorar profesionales →
+        </button>
+      </div>
+
+      <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
+        <button type="button" class="sp-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Buscar</span>
+        </button>
+        <button type="button" class="sp-nav-item active" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+          <span>Oficios</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span>Cuenta</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- VISTA SECUNDARIA: CUENTA, CRM PRO & WHATSAPP API -->
+    <section id="sp-screen-cuenta" class="sp-screen sp-screen-pad">
+      <header class="sp-topbar">
+        <div class="sp-brand-block">
+          <div class="sp-brand-row" onclick="SademyPP.switchBottomNav('inicio')">
+            <img src="assets/mascot-clean.png" alt="Sademy" class="sp-mascot-sm">
+            <span class="sp-wordmark">Cuenta</span>
+          </div>
+          <span style="font-size:12.5px; color:#5C6660;">Perfil, CRM Profesional y WhatsApp Cloud API</span>
+        </div>
+        <nav class="sp-desktop-nav" aria-label="Navegación escritorio">
+          <button type="button" class="sp-desktop-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">Inicio</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">Buscar</button>
+          <button type="button" class="sp-desktop-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">Oficios</button>
+          <button type="button" class="sp-desktop-nav-item active" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">Cuenta</button>
+        </nav>
+      </header>
+
+      <div class="sp-desk-page-header">
+        <div>
+          <span class="sp-page-eyebrow">MI CUENTA · PORTAL & CONSOLA</span>
+          <h1 class="sp-page-h1">Cuenta, CRM Profesional y WhatsApp Cloud API</h1>
+          <p class="sp-page-p">Gestioná tu sesión, tus pedidos en custodia, el CRM de trabajadores y las notificaciones reales por WhatsApp.</p>
+        </div>
+      </div>
+
+      <div class="sp-cuenta-grid">
+
+      <div class="sp-list-card" style="padding:22px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+          <div>
+            <div style="font-weight:800; font-size:17px; color:#111C18;">Acceso & Mis Pedidos</div>
+            <div id="sp-cuenta-user-summary" style="font-size:13px; color:#5C6660; margin-top:2px;">Ingresá como cliente o registrate como profesional</div>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+          <button type="button" class="sp-btn-green-pill" style="padding:11px 14px; font-size:13.5px;" onclick="openAuthModal('login')">Iniciar Sesión</button>
+          <button type="button" class="sp-btn-outline-pill" style="padding:11px 14px; font-size:13.5px;" onclick="openAuthModal('register')">Registrarme</button>
+        </div>
+        <div style="border-top:1px solid #EAE5D8; padding-top:14px;">
+          <div style="font-size:13px; font-weight:800; color:#111C18; margin-bottom:10px;">Últimos pedidos en tu sesión</div>
+          <div id="sp-cuenta-orders-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div class="sp-list-card" style="padding:22px;">
+        <div style="font-weight:800; font-size:17px; color:#111C18; margin-bottom:6px;">WhatsApp Cloud API & Alertas</div>
+        <div id="sp-cuenta-wa-status" class="sp-badge-mint" style="margin-left:0; margin-bottom:12px; padding:5px 12px; font-size:12px;">Verificando WhatsApp Cloud API...</div>
+        <div class="sp-cream-field" style="margin-bottom:10px;">
+          <input type="tel" id="sp-cuenta-wa-phone" placeholder="Tu WhatsApp (ej: 3472629600)" oninput="localStorage.setItem('sademy_user_wa_phone', this.value.trim())">
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button type="button" class="sp-btn-green-pill" style="padding:11px 16px; font-size:13.5px;" onclick="SademyPP.testCuentaWhatsApp()">
+            Probar notificación por WhatsApp API
+          </button>
+          <button type="button" class="sp-btn-outline-pill" style="justify-content:space-between; padding:12px 16px;" onclick="openProDashboardModal('crm', 'balance')">
+            <span>Soy Profesional · CRM & Finanzas</span>
+            <span>→</span>
+          </button>
+          <button type="button" class="sp-btn-outline-pill" style="justify-content:space-between; padding:12px 16px;" onclick="openAdminBackofficeModal('whatsapp')">
+            <span>Panel WhatsApp Cloud API & Backoffice</span>
+            <span>→</span>
+          </button>
+          <button type="button" class="sp-btn-outline-pill" style="justify-content:space-between; padding:12px 16px;" onclick="openMyOrdersModal('activos')">
+            <span>Mis Pedidos & Facturas</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+      </div>
+
+      <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
+        <button type="button" class="sp-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Buscar</span>
+        </button>
+        <button type="button" class="sp-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+          <span>Oficios</span>
+        </button>
+        <button type="button" class="sp-nav-item active" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span>Cuenta</span>
+        </button>
+      </nav>
+    </section>
+
+  </div>
+
+  <!-- Legacy guest landing oculto para compatibilidad con IDs antiguos -->
+  <div id="legacy-guest-landing" style="display: none;">
 
   <!-- ========================================================================
        PORTADA PRINCIPAL SADEMY (DISEÑO OFICIAL SCREEN 2)
@@ -832,6 +1611,7 @@
       </div>
     </div>
   </footer>
+  </div> <!-- FIN legacy-guest-landing -->
   </div> <!-- ==================== FIN APARTADO 1: VISITANTE ==================== -->
 
   <!-- ========================================================================
@@ -3212,6 +3992,10 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
             Convenios B2B Consorcios <span id="admin-consorcios-badge" class="nav-badge" style="background: #047857; color: #FFFFFF; margin-left: 6px;">3</span>
           </button>
+          <button class="admin-tab-btn" id="admin-tab-btn-whatsapp" onclick="switchAdminTab('whatsapp')" style="display: inline-flex; align-items: center; gap: 8px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+            WhatsApp Cloud API <span id="admin-whatsapp-badge" class="nav-badge" style="background: #10B981; color: #FFFFFF; margin-left: 6px;">ON</span>
+          </button>
         </div>
 
         <!-- Vista 1: Finanzas & Transacciones en Vivo -->
@@ -3351,6 +4135,74 @@
                 <tbody id="admin-consorcios-tbody">
                   <!-- Rellenado dinámicamente -->
                 </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista 6: WhatsApp Cloud API (Meta Graph v22.0) -->
+        <div id="admin-view-whatsapp" class="admin-view-pane" style="display: none;">
+          <div style="background: #ECFDF5; border: 1.5px solid #A7F3D0; border-radius: 14px; padding: 16px 20px; margin-top: 14px;" id="admin-wa-connection-summary">
+            Verificando conexión con Meta WhatsApp Cloud API...
+          </div>
+
+          <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 18px 20px; margin-top: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <strong style="font-size: 0.95rem; color: var(--color-text-main);">Enviar Mensaje de Prueba (Meta Cloud API)</strong>
+                <p style="font-size: 0.78rem; color: #64748B; margin: 2px 0 0;">Despachá un mensaje real desde +54 9 353 441-8212 (Phone ID 1578572835328510).</p>
+              </div>
+              <span id="admin-wa-status-pill" class="badge-tag" style="background: #F1F5F9; color: #475569; font-weight: 700;">Verificando...</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 10px;">
+              <div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;" for="admin-wa-test-phone">Teléfono destino</label>
+                <input type="text" id="admin-wa-test-phone" class="form-control" placeholder="Ej: 5493534418212" style="width: 100%; padding: 9px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.86rem;">
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;" for="admin-wa-test-mode">Tipo de envío</label>
+                <select id="admin-wa-test-mode" class="form-control" style="width: 100%; padding: 9px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.86rem;">
+                  <option value="template" selected>Plantilla aprobada (3p_direct_integration_test_template)</option>
+                  <option value="text">Texto libre (requiere ventana 24h activa)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <label style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;" for="admin-wa-test-message">Mensaje (solo para texto libre)</label>
+              <input type="text" id="admin-wa-test-message" class="form-control" value="Hola desde Sademy Villa María · Tu servicio está confirmado." style="width: 100%; padding: 9px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px; font-size: 0.86rem;">
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="SademyWhatsApp.sendFromAdminForm()" style="background: #197751; font-weight: 700; padding: 9px 16px; border-radius: 10px;">
+                Enviar por WhatsApp API
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="SademyWhatsApp.renderAdminTab()" style="font-weight: 600; padding: 9px 14px; border-radius: 10px;">
+                Actualizar Estado & Logs
+              </button>
+            </div>
+
+            <div id="admin-wa-test-result" style="display: none; margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;"></div>
+          </div>
+
+          <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; margin-top: 14px;">
+            <div style="padding: 12px 18px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+              <strong style="font-size: 0.9rem; color: var(--color-text-main);">Historial de Mensajes & Webhooks WhatsApp</strong>
+              <span style="font-size: 0.76rem; color: #64748B;">Webhook Verify Token: <code>sademy_wsp_verify_2026</code></span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="admin-data-table">
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>Destino / Origen</th>
+                    <th>Evento</th>
+                    <th>Detalle</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-whatsapp-logs-tbody"></tbody>
               </table>
             </div>
           </div>
@@ -4047,7 +4899,9 @@
   </div>
 
   <!-- Lógica y funcionalidades interactivas -->
-  <script src="js/app.js?v=20261016_admin_users_view"></script>
+  <script src="js/whatsapp.js?v=20261202_final"></script>
+  <script src="js/app.js?v=20261202_final"></script>
+  <script src="js/pixelperfect.js?v=20261202_final"></script>
 
 </body>
 </html>

@@ -1,6 +1,14 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const {
+  loadLocalEnv,
+  getWhatsAppConfig,
+  getWhatsAppStatus,
+  sendWhatsAppMessage
+} = require('./lib/whatsapp');
+
+loadLocalEnv();
 
 const PORT = 3000;
 const DB_PATH = path.join(__dirname, 'data', 'database.json');
@@ -276,6 +284,101 @@ const server = http.createServer(async (req, res) => {
     db.corporateInquiries.unshift(newInquiry);
     writeDb(db);
     return sendJson(res, 201, { success: true, inquiry: newInquiry });
+  }
+
+  // API WhatsApp Cloud: Status
+  if (cleanUrl === '/api/whatsapp/status' && req.method === 'GET') {
+    try {
+      const status = await getWhatsAppStatus();
+      return sendJson(res, status.connected ? 200 : 502, status);
+    } catch (err) {
+      return sendJson(res, 500, { connected: false, error: err.message });
+    }
+  }
+
+  // API WhatsApp Cloud: Logs
+  if (cleanUrl === '/api/whatsapp/logs' && req.method === 'GET') {
+    const db = readDb();
+    return sendJson(res, 200, { success: true, logs: db.whatsappLogs || [] });
+  }
+
+  // API WhatsApp Cloud: Send Message
+  if (cleanUrl === '/api/whatsapp/send' && req.method === 'POST') {
+    try {
+      const body = await parseBody(req);
+      const result = await sendWhatsAppMessage(body);
+      const db = readDb();
+      if (!db.whatsappLogs) db.whatsappLogs = [];
+      db.whatsappLogs.unshift({
+        id: result.messageId || `wa_${Date.now()}`,
+        direction: 'outbound',
+        to: result.to || body.to || '',
+        type: result.type || (body.templateName ? 'template' : 'text'),
+        event: body.event || 'manual',
+        orderId: body.orderId || null,
+        preview: body.templateName ? `[Plantilla: ${body.templateName}]` : String(body.message || body.text || '').slice(0, 140),
+        success: result.success,
+        error: result.error || null,
+        createdAt: new Date().toISOString()
+      });
+      db.whatsappLogs = db.whatsappLogs.slice(0, 100);
+      writeDb(db);
+      return sendJson(res, result.statusCode || (result.success ? 200 : 400), result);
+    } catch (err) {
+      return sendJson(res, 500, { success: false, error: err.message });
+    }
+  }
+
+  // API WhatsApp Cloud: Webhook (GET verification + POST events)
+  if (cleanUrl === '/api/whatsapp/webhook') {
+    const cfg = getWhatsAppConfig();
+    if (req.method === 'GET') {
+      const urlObj = new URL(req.url, `http://localhost:${PORT}`);
+      const mode = urlObj.searchParams.get('hub.mode');
+      const token = urlObj.searchParams.get('hub.verify_token');
+      const challenge = urlObj.searchParams.get('hub.challenge');
+      if (mode === 'subscribe' && token === cfg.verifyToken) {
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        return res.end(challenge || '');
+      }
+      return sendJson(res, 403, { error: 'Verify token mismatch' });
+    }
+    if (req.method === 'POST') {
+      const body = await parseBody(req);
+      const db = readDb();
+      if (!db.whatsappLogs) db.whatsappLogs = [];
+      const entries = body.entry || [];
+      for (const entry of entries) {
+        for (const change of (entry.changes || [])) {
+          const val = change.value || {};
+          for (const msg of (val.messages || [])) {
+            db.whatsappLogs.unshift({
+              id: msg.id || `wa_in_${Date.now()}`,
+              direction: 'inbound',
+              from: msg.from,
+              type: msg.type,
+              preview: msg.text?.body || `[${msg.type}]`,
+              success: true,
+              createdAt: new Date().toISOString()
+            });
+          }
+          for (const st of (val.statuses || [])) {
+            db.whatsappLogs.unshift({
+              id: st.id || `wa_st_${Date.now()}`,
+              direction: 'status',
+              to: st.recipient_id,
+              type: 'status',
+              preview: `Estado: ${st.status}`,
+              success: st.status !== 'failed',
+              createdAt: new Date().toISOString()
+            });
+          }
+        }
+      }
+      db.whatsappLogs = db.whatsappLogs.slice(0, 100);
+      writeDb(db);
+      return sendJson(res, 200, { received: true });
+    }
   }
 
   // Static File Serving

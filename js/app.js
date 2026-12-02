@@ -951,7 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initEventListeners();
   initCalculator();
   initScrollProgress();
-  
+
   // Render inicial de datos reales
   renderProfessionalsDirectory();
   renderActiveOrderBanner();
@@ -983,7 +983,7 @@ function initPwaServiceWorker() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    
+
     // Mostrar botón de instalar en el header
     const pwaBtn = document.getElementById('pwa-install-btn');
     if (pwaBtn) {
@@ -1102,7 +1102,7 @@ function updateNavAuthState() {
   const googleNavBtn = document.getElementById('nav-google-btn');
   const proBtn = document.getElementById('nav-pro-btn');
   const dropdownWrapper = document.getElementById('nav-user-dropdown-wrapper');
-  
+
   const userNameText = document.getElementById('nav-user-name-text');
   const userRoleTag = document.getElementById('nav-user-role-tag');
   const userAvatarImg = document.getElementById('nav-user-avatar-img');
@@ -1328,7 +1328,7 @@ function withdrawProFunds() {
   playSuccessChime();
   const proName = (appState.currentUser && appState.currentUser.name) || 'tu cuenta profesional';
   showToast('Retiro Solicitado con Éxito', `Se transfirieron $${currentBal.toLocaleString('es-AR')} ARS a la cuenta vinculada de ${proName}. Comprobante enviado por email.`);
-  
+
   if (appState.proStats) {
     appState.proStats.escrowBalance = 0;
   }
@@ -1358,9 +1358,9 @@ function switchProfile(roleKey) {
   triggerHapticFeedback();
 
   if (roleKey === 'admin') {
-    const isAuthAdmin = appState.currentUser && 
-                        appState.currentRole === 'admin' && 
-                        (appState.currentUser.email === 'sademyapp@gmail.com' || appState.currentUser.email === 'admin@sademy.com.ar');
+    const isAuthAdmin = appState.currentUser &&
+      appState.currentRole === 'admin' &&
+      (appState.currentUser.email === 'sademyapp@gmail.com' || appState.currentUser.email === 'admin@sademy.com.ar');
     if (isAuthAdmin) {
       closeUserDropdown();
       closeAccountModal();
@@ -1603,7 +1603,7 @@ async function submitAdminLogin() {
       closeAdminLoginModal();
       updateNavAuthState();
       showToast('Acceso Sademy HQ Autorizado', 'Consola administrativa habilitada para directivos.');
-      setTimeout(() => openAdminBackofficeModal(), 300);
+      setTimeout(() => openAdminBackofficeModal(window._pendingAdminTab || 'finanzas'), 300);
       return;
     } else if (res.ok && data.user && data.user.role !== 'admin') {
       showToast('Acceso Restringido', 'Esta cuenta no posee privilegios administrativos HQ.');
@@ -1621,7 +1621,7 @@ async function submitAdminLogin() {
       closeAdminLoginModal();
       updateNavAuthState();
       showToast('Acceso Sademy HQ Autorizado', 'Consola administrativa habilitada para directivos.');
-      setTimeout(() => openAdminBackofficeModal(), 300);
+      setTimeout(() => openAdminBackofficeModal(window._pendingAdminTab || 'finanzas'), 300);
       return;
     }
     showToast('Acceso Denegado', 'Credenciales administrativas inválidas.');
@@ -1855,7 +1855,7 @@ try {
     localStorage.removeItem('sademy_google_email');
     localStorage.removeItem('sademy_google_name');
   }
-} catch (e) {}
+} catch (e) { }
 
 // Inicialización de Google Identity Services (GIS)
 function initGoogleIdentityServices() {
@@ -1999,7 +1999,7 @@ function openOfficialGoogleOAuthPopup(targetRole = 'client') {
   if (window.google && window.google.accounts && window.google.accounts.id && GOOGLE_CONFIG.hasValidClientId()) {
     try {
       window.google.accounts.id.prompt();
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // 3. Fallback instantáneo con selector adaptativo
@@ -2041,8 +2041,8 @@ function openGoogleAuthModal(targetRole = 'client') {
 
   const modalTitle = document.getElementById('google-auth-modal-title');
   if (modalTitle) {
-    modalTitle.textContent = currentGoogleTargetRole === 'pro' 
-      ? 'Registrarme como Profesional con Google' 
+    modalTitle.textContent = currentGoogleTargetRole === 'pro'
+      ? 'Registrarme como Profesional con Google'
       : 'Acceder a Sademy con Google';
   }
 
@@ -3216,7 +3216,7 @@ function onWorkerInvoiceOrderSelectChange(orderId) {
     if (dniInput) dniInput.value = '20-35849120-4';
     if (addressInput) addressInput.value = order.address || 'Palermo Chico, CABA';
     if (descInput) descInput.value = order.title + ' - ' + (order.description || 'Tareas técnicas ejecutadas con total conformidad.');
-    
+
     // Set amounts if available in order quotes
     const quote = order.quotes && order.quotes[0];
     if (quote) {
@@ -3666,8 +3666,8 @@ function submitOrderReview() {
       // 5. Acumular y reflejar en el CRM de clientes del profesional
       if (appState.proCrmClients) {
         const clientName = (appState.currentUser && appState.currentUser.name) || 'Cliente Sademy';
-        const clientMatch = appState.proCrmClients.find(c => 
-          c.name.toLowerCase().includes(clientName.toLowerCase()) || 
+        const clientMatch = appState.proCrmClients.find(c =>
+          c.name.toLowerCase().includes(clientName.toLowerCase()) ||
           clientName.toLowerCase().includes(c.name.toLowerCase())
         );
         if (clientMatch) {
@@ -3711,7 +3711,7 @@ function openProQuoteModal(orderId, orderTitle) {
 function sendWorkerProposal(orderTitle) {
   triggerHapticFeedback();
   playPop();
-  
+
   const subtitle = document.getElementById('pro-quote-order-subtitle');
   const titleVal = document.getElementById('pro-quote-order-title-val');
   if (subtitle) subtitle.textContent = `Propuesta para: "${orderTitle}"`;
@@ -4336,7 +4336,7 @@ function submitEnterpriseInquiry() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(newInq)
-  }).catch(() => {});
+  }).catch(() => { });
 
   const badge = document.getElementById('admin-consorcios-badge');
   if (badge) badge.textContent = appState.corporateInquiries.length;
@@ -4524,9 +4524,9 @@ function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
   const R = 6371; // Radio de la Tierra en km
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = 
+  const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
     Math.sin(dLon / 2) * Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
@@ -4562,17 +4562,22 @@ function selectNeighborhoodLocation(neighborhoodKey) {
   const navCity = document.getElementById('nav-city-text');
   const heroCity = document.getElementById('hero-current-city');
   const reqCity = document.getElementById('req-quote-city-label');
+  const spCity = document.getElementById('sp-city-label');
+  const spCityDesk = document.getElementById('sp-city-label-desk');
 
   const label = `${nb.name}, ${nb.city}`;
   if (navCity) navCity.textContent = label;
   if (heroCity) heroCity.textContent = label;
   if (reqCity) reqCity.textContent = label;
+  if (spCity) spCity.textContent = label;
+  if (spCityDesk) spCityDesk.textContent = label;
 
   document.querySelectorAll('.neighborhood-pill-btn').forEach(btn => {
     btn.classList.remove('active');
   });
 
   updateProfessionalsDistances();
+  if (window.SademyPP && window.SademyPP.refreshMaps) window.SademyPP.refreshMaps();
   closeLocationModal();
   showToast('Ubicación fijada', `Mostrando profesionales ordenados por cercanía a ${nb.name}.`);
 }
@@ -4605,14 +4610,19 @@ function requestUserGeolocation() {
       const navCity = document.getElementById('nav-city-text');
       const heroCity = document.getElementById('hero-current-city');
       const reqCity = document.getElementById('req-quote-city-label');
+      const spCity = document.getElementById('sp-city-label');
+      const spCityDesk = document.getElementById('sp-city-label-desk');
       const banner = document.getElementById('location-detected-banner');
 
       if (navCity) navCity.textContent = 'Villa María (GPS)';
       if (heroCity) heroCity.textContent = 'Villa María (GPS en Vivo)';
       if (reqCity) reqCity.textContent = 'Villa María (GPS)';
+      if (spCity) spCity.textContent = 'Villa María, Córdoba (GPS)';
+      if (spCityDesk) spCityDesk.textContent = 'Villa María, Córdoba (GPS)';
       if (banner) banner.style.display = 'block';
 
       updateProfessionalsDistances();
+      if (window.SademyPP && window.SademyPP.refreshMaps) window.SademyPP.refreshMaps();
       playSuccessChime();
       closeLocationModal();
 
@@ -4736,7 +4746,7 @@ function initEventListeners() {
       const select = document.getElementById('filter-trade-select');
       if (select) select.value = cat;
       renderProfessionalsDirectory();
-      
+
       const dirSection = document.getElementById('directorio');
       if (dirSection) dirSection.scrollIntoView({ behavior: 'smooth' });
     });
@@ -4840,10 +4850,10 @@ function showToast(title, message) {
 
 // Vibración háptica en dispositivos móviles (Samsung Galaxy, Android, iOS WebApp)
 function triggerHapticFeedback() {
-  if (typeof navigator !== 'undefined' && navigator.vibrate) {
+  if (typeof navigator !== 'undefined' && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
     try {
       navigator.vibrate(10);
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -4873,7 +4883,7 @@ function playPop() {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.04);
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function playSuccessChime() {
@@ -4894,7 +4904,7 @@ function playSuccessChime() {
       osc.start(now + idx * 0.09);
       osc.stop(now + idx * 0.09 + 0.28);
     });
-  } catch (e) {}
+  } catch (e) { }
 }
 
 // Splash Preloader Oficial Sademy
@@ -5146,11 +5156,12 @@ function selectProSubscription(planId) {
 // ============================================================================
 function openAdminBackofficeModal(tabName = 'finanzas') {
   // BARRERA DE SEGURIDAD EXCLUSIVA SADEMY HQ
-  const isAuthAdmin = appState.currentUser && 
-                      appState.currentRole === 'admin' && 
-                      (appState.currentUser.email === 'sademyapp@gmail.com' || appState.currentUser.email === 'admin@sademy.com.ar');
-  
+  const isAuthAdmin = appState.currentUser &&
+    appState.currentRole === 'admin' &&
+    (appState.currentUser.email === 'sademyapp@gmail.com' || appState.currentUser.email === 'admin@sademy.com.ar');
+
   if (!isAuthAdmin) {
+    window._pendingAdminTab = tabName || 'finanzas';
     triggerHapticFeedback();
     playPop();
     showToast('Acceso Restringido a Sademy HQ', 'Se requiere autenticación corporativa para ingresar a la consola directiva.');
@@ -5175,7 +5186,7 @@ function switchAdminTab(tabName) {
   triggerHapticFeedback();
   playPop();
 
-  const tabs = ['finanzas', 'matriculas', 'custodia', 'usuarios', 'consorcios'];
+  const tabs = ['finanzas', 'matriculas', 'custodia', 'usuarios', 'consorcios', 'whatsapp'];
   tabs.forEach(t => {
     const btn = document.getElementById(`admin-tab-btn-${t}`);
     const view = document.getElementById(`admin-view-${t}`);
@@ -5193,6 +5204,8 @@ function switchAdminTab(tabName) {
     renderAdminUsers();
   } else if (tabName === 'consorcios') {
     renderAdminConsorcios();
+  } else if (tabName === 'whatsapp' && window.SademyWhatsApp) {
+    window.SademyWhatsApp.renderAdminTab();
   }
 }
 
@@ -5435,11 +5448,11 @@ function renderAdminUsers(filterQuery = '', roleFilter = 'all') {
   // Filtrado
   const query = (filterQuery || '').toLowerCase().trim();
   const filtered = allUsers.filter(u => {
-    const matchQuery = !query || 
-      (u.name && u.name.toLowerCase().includes(query)) || 
+    const matchQuery = !query ||
+      (u.name && u.name.toLowerCase().includes(query)) ||
       (u.email && u.email.toLowerCase().includes(query)) ||
       (u.roleLabel && u.roleLabel.toLowerCase().includes(query));
-    
+
     let matchRole = true;
     if (roleFilter === 'client') matchRole = u.role === 'client';
     else if (roleFilter === 'pro') matchRole = u.role === 'pro';
@@ -6152,12 +6165,12 @@ function renderCrmClientsList(clients, container) {
   container.innerHTML = `
     <div style="display: flex; flex-direction: column; gap: 14px;">
       ${clients.map(c => {
-        const jobsCount = c.jobsCompleted || (c.history ? c.history.length : 0);
-        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address || '')}`;
-        const waMsg = encodeURIComponent(`Hola ${c.name}, te escribe Marcos R. de Sademy Servicios. Te contacto para coordinar el trabajo programado.`);
-        const waUrl = `https://wa.me/${c.whatsapp || '5491154219988'}?text=${waMsg}`;
+    const jobsCount = c.jobsCompleted || (c.history ? c.history.length : 0);
+    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address || '')}`;
+    const waMsg = encodeURIComponent(`Hola ${c.name}, te escribe Marcos R. de Sademy Servicios. Te contacto para coordinar el trabajo programado.`);
+    const waUrl = `https://wa.me/${c.whatsapp || '5491154219988'}?text=${waMsg}`;
 
-        return `
+    return `
           <div style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); transition: transform 0.15s ease, box-shadow 0.15s ease;">
             
             <!-- Encabezado de Tarjeta de Cliente -->
@@ -6226,7 +6239,7 @@ function renderCrmClientsList(clients, container) {
 
           </div>
         `;
-      }).join('')}
+  }).join('')}
     </div>
   `;
 }
@@ -6260,8 +6273,8 @@ function renderCrmJobsHistory(clients, container) {
   container.innerHTML = `
     <div style="display: flex; flex-direction: column; gap: 12px;">
       ${allJobs.map(j => {
-        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.clientAddress || '')}`;
-        return `
+    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.clientAddress || '')}`;
+    return `
           <div style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.02); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
             
             <div style="flex: 1; min-width: 260px;">
@@ -6301,7 +6314,7 @@ function renderCrmJobsHistory(clients, container) {
 
           </div>
         `;
-      }).join('')}
+  }).join('')}
     </div>
   `;
 }
@@ -6675,7 +6688,7 @@ function playFaceIdBeep() {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.08);
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function startFaceIdOnboarding(targetUser) {
@@ -6835,12 +6848,12 @@ function autoCaptureFaceId(hasRealCamera) {
     const sy = (video.videoHeight - minDim) / 2;
     ctx.drawImage(video, sx, sy, minDim, minDim, 0, 0, canvas.width, canvas.height);
     ctx.restore();
-    
+
     // Marca de agua biométrica sutil Sademy
     ctx.fillStyle = 'rgba(16, 185, 129, 0.85)';
     ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto';
     ctx.fillText('SADEMY BIOMETRIC VERIFIED 3D', 20, 455);
-    
+
     faceIdCapturedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
     if (preview) {
       preview.src = faceIdCapturedDataUrl;
@@ -7001,7 +7014,7 @@ function switchMobileNav(tab) {
   try {
     triggerHapticFeedback();
     playPop();
-  } catch(e) {}
+  } catch (e) { }
   document.querySelectorAll('.mob-nav-item').forEach(b => b.classList.remove('active'));
   const btn = document.getElementById('mob-nav-btn-' + tab);
   if (btn) btn.classList.add('active');
@@ -7046,6 +7059,11 @@ function switchApartado(apartadoKey, skipScroll = false) {
   }
 
   // 3. Mostrar el apartado seleccionado y ocultar los otros 3 (no se mezclan)
+  if (apartadoKey === 'guest') {
+    document.body.classList.add('sp-shell-active');
+  } else {
+    document.body.classList.remove('sp-shell-active');
+  }
   validKeys.forEach(k => {
     const view = document.getElementById(`apartado-view-${k}`);
     if (view) {
