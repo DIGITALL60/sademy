@@ -1970,14 +1970,8 @@ body.sp-shell-active #sademy-preloader {
     width: min(380px, 88%);
     aspect-ratio: 1 / 1;
     z-index: 2;
-    cursor: pointer;
+    pointer-events: none;
     user-select: none;
-  }
-
-  .sp-pc-hero-stage:focus-visible {
-    outline: 2px solid var(--sp-green);
-    outline-offset: 6px;
-    border-radius: 50%;
   }
 
   .sp-pc-hero-poster,

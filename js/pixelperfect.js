@@ -1915,24 +1915,6 @@ window.SademyPP = (function () {
     }
   }
 
-  function replayMascotGreet() {
-    const video = document.getElementById('sp-mascot-greet-video');
-    const stage = document.getElementById('sp-mascot-greet-stage');
-    const card = document.getElementById('sp-pc-hero-visual');
-    if (!video || !stage) return;
-    initMascotGreetOnce();
-
-    mascotGreet.hasPlayedOnce = true;
-    if (card) card.classList.remove('is-greet-done');
-    video.pause();
-    video.muted = true;
-    video.currentTime = 0;
-    const p = video.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(settleMascotAtEnd);
-    }
-  }
-
   function init() {
     document.body.classList.add('sp-shell-active');
     setHomeMode('programado');
@@ -1994,7 +1976,6 @@ window.SademyPP = (function () {
     setSearchQuery,
     renderCuentaScreen,
     testCuentaWhatsApp,
-    refreshMaps,
-    replayMascotGreet
+    refreshMaps
   };
 })();
