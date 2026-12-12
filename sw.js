@@ -1,12 +1,16 @@
 // Sademy Service Worker - PWA Offline & Cache Manager
-const CACHE_NAME = 'sademy-v20261202_final';
+const CACHE_NAME = 'sademy-v20261211_sademy';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/css/style.css',
+  '/css/pixelperfect.css',
+  '/js/whatsapp.js',
   '/js/app.js',
+  '/js/pixelperfect.js',
   '/manifest.json',
   '/assets/favicon.svg',
+  '/assets/mascot-sademy.png',
   '/assets/mascot.jpg',
   '/assets/marcos.jpg',
   '/assets/sofia.jpg',

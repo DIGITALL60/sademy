@@ -1,5 +1,5 @@
 /**
- * SADEMY PIXEL-PERFECT 6-SCREEN FLOW, REAL MAPS (LEAFLET) & REAL DATA CONTROLLER
+ * SADEMY · CONTROLADOR UNIFICADO (18 PANTALLAS MÓVIL & PC + LEAFLET + DATOS REALES)
  */
 window.SademyPP = (function () {
   const DEFAULT_CENTER = { lat: -32.4110, lng: -63.2420, name: 'Villa María, Córdoba' };
@@ -20,7 +20,7 @@ window.SademyPP = (function () {
     const fullNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     const out = [];
     const base = new Date();
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       const d = new Date(base);
       d.setDate(base.getDate() + i);
       out.push({
@@ -36,25 +36,32 @@ window.SademyPP = (function () {
   const DAYS = buildUpcomingDays();
   const TIME_SLOTS = ['8:00 – 10:00', '10:00 – 12:00', '16:00 – 18:00', '18:00 – 20:00'];
 
-  const TRADES_CATALOG = [
-    { cat: 'plomeria', name: 'Plomería', count: '124 pros', icon: 'drop' },
-    { cat: 'electricidad', name: 'Electricidad', count: '98 pros', icon: 'bolt' },
-    { cat: 'gas', name: 'Gasistas', count: '76 matric.', icon: 'flame' },
-    { cat: 'albanileria', name: 'Albañilería', count: '84 espec.', icon: 'brick' },
-    { cat: 'pintura', name: 'Pintura', count: '115 pros', icon: 'paint' },
-    { cat: 'cerrajeria', name: 'Cerrajería', count: '42 guardia', icon: 'lock' }
+  const DEFAULT_PORTFOLIO = [
+    { bg: '#DDF3EA', stroke: '#12795A', icon: 'bolt', title: 'Tablero nuevo y disyuntor', date: 'Oct 2026' },
+    { bg: '#EFE9D3', stroke: '#131B22', icon: 'home', title: 'Luminarias LED en cocina', date: 'Oct 2026' },
+    { bg: '#131B22', stroke: '#FFFFFF', icon: 'shield', title: 'Tomacorrientes en dormitorios', date: 'Sep 2026' },
+    { bg: '#FFF1D6', stroke: '#8A5A00', icon: 'pin', title: 'Cableado de quincho', date: 'Ago 2026' }
+  ];
+
+  const DEFAULT_REVIEWS = [
+    { ini: 'AP', name: 'Ana P.', meta: 'Cambio de térmica · hace 2 semanas', stars: 5, text: 'Llegó puntual y dejó todo prolijo. Me explicó cada paso del presupuesto.' },
+    { ini: 'LG', name: 'Lucas G.', meta: 'Urgente · hace 1 mes', stars: 5, text: 'Vino de urgencia un domingo y resolvió la falla del tablero en una hora.' },
+    { ini: 'MS', name: 'Marta S.', meta: 'Instalación de tomacorrientes · hace 2 meses', stars: 4, text: 'Muy buen trabajo y prolijo. Solo se demoró un poco en llegar a la visita.' }
   ];
 
   const state = {
     currentScreen: 'home',
+    previousScreen: 'home',
     homeMode: 'programado',
     activeNavTab: 'inicio',
     selectedTradeName: 'Electricidad',
     selectedTradeCat: 'electricidad',
     jobDescription: 'Colocar luminarias LED bajo alacena y revisar la térmica del tablero.',
+    schedulePhotos: [],
     selectedDayIdx: 1,
     selectedTimeSlot: '8:00 – 10:00',
     selectedScheduleProId: null,
+    urgenteAddress: 'Av. Sarmiento 1250, Villa María',
     selectedEmergency: {
       id: 'luz',
       label: 'Sin luz o chispas',
@@ -69,14 +76,14 @@ window.SademyPP = (function () {
       proInitialsClass: '',
       proTrade: 'Electricista',
       proBadge: 'VERIFICADO',
-      proSubtitle: 'Electricista · ERSEPT #4982 · 4,9 (38 trabajos)',
+      proSubtitle: 'Electricista · COPIME #4829 · 4,9 (38 trabajos)',
       proLat: -32.3920,
       proLng: -63.2300,
       proPhone: '+5493534418212',
       summaryJob: 'Luminarias LED + revisión de tablero',
-      priceLabor: 16500,
+      priceLabor: 24500,
       insuranceFee: 1800,
-      totalEscrow: 18300,
+      totalEscrow: 26300,
       pin: '7412',
       etaMin: 6,
       distanceKm: '0,8 km',
@@ -84,7 +91,21 @@ window.SademyPP = (function () {
     },
     rating: 5,
     searchQuery: '',
-    searchFilterCat: 'all'
+    searchFilterCat: 'all',
+    publicProId: 'pro-1',
+    publicProTab: 'sobre',
+    proPanel: {
+      activeTab: 'resumen',
+      guardia: true,
+      urgStatus: 'pending',
+      withdrawable: 118000,
+      insuranceUploaded: false,
+      profileName: 'Marcos R.',
+      profileTrade: 'Electricista',
+      profileBio: 'Electricista con 12 años de experiencia en instalaciones domiciliarias, tableros y luminarias LED. Paso presupuesto por escrito antes de empezar y dejo todo limpio.',
+      profileZone: 'Villa María · hasta 8 km',
+      profileHours: 'Lunes a sábado · 8 a 20 hs'
+    }
   };
 
   function getUserCoords() {
@@ -111,7 +132,7 @@ window.SademyPP = (function () {
 
   function parsePriceARS(priceHint) {
     const digits = String(priceHint || '').replace(/[^0-9]/g, '');
-    return Number(digits) || 18000;
+    return Number(digits) || 21000;
   }
 
   function formatARS(num) {
@@ -126,7 +147,7 @@ window.SademyPP = (function () {
     const list = typeof PROFESSIONALS_DATA !== 'undefined' ? PROFESSIONALS_DATA : [];
     const u = getUserCoords();
     const filtered = (!cat || cat === 'all') ? list : list.filter(p => p.category === cat);
-    const source = filtered.length > 0 ? filtered : list.slice(0, 2);
+    const source = filtered.length > 0 ? filtered : list.slice(0, 3);
     return source.map(p => {
       const km = calcDistanceKm(u.lat, u.lng, p.lat || -32.4110, p.lng || -63.2420);
       const eta = Math.max(4, Math.round(km * 4.5));
@@ -139,6 +160,15 @@ window.SademyPP = (function () {
         initials: getInitials(p.name)
       };
     }).sort((a, b) => a.distKm - b.distKm);
+  }
+
+  function getFeaturedPros() {
+    const all = getProsWithDistance('all');
+    const marcos = all.find(p => p.id === 'pro-1');
+    const sofia = all.find(p => p.id === 'pro-2');
+    const third = all.find(p => p.id !== 'pro-1' && p.id !== 'pro-2');
+    const out = [marcos, sofia, third].filter(Boolean);
+    return out.length >= 3 ? out : all.slice(0, 3);
   }
 
   function safeFeedback() {
@@ -157,6 +187,26 @@ window.SademyPP = (function () {
     return { name: 'Electricidad', cat: 'electricidad' };
   }
 
+  function starsHtml(count, size) {
+    const s = size || 14;
+    let out = '';
+    for (let i = 1; i <= 5; i++) {
+      const filled = i <= Math.round(count);
+      out += `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${filled ? '#F59E0B' : 'none'}" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
+    }
+    return out;
+  }
+
+  function portfolioIconSvg(type, stroke) {
+    if (type === 'bolt') return `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`;
+    if (type === 'home') return `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>`;
+    if (type === 'shield') return `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>`;
+    return `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
+  }
+
+  /* ========================================================================
+     MAPAS REALES LEAFLET (VILLA MARÍA, CÓRDOBA)
+     ======================================================================== */
   function addTileLayer(map) {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
@@ -168,12 +218,12 @@ window.SademyPP = (function () {
     return L.divIcon({
       className: '',
       html: '<div class="sp-lf-user-pin"></div>',
-      iconSize: [20, 20],
-      iconAnchor: [10, 10]
+      iconSize: [22, 22],
+      iconAnchor: [11, 11]
     });
   }
 
-  function createProIcon(label, bg = '#F2A629') {
+  function createProIcon(label, bg = '#F5A524') {
     return L.divIcon({
       className: '',
       html: `<div class="sp-lf-pro-pin" style="background:${bg};">${label}</div>`,
@@ -185,7 +235,7 @@ window.SademyPP = (function () {
   function createHomeIcon() {
     return L.divIcon({
       className: '',
-      html: `<div class="sp-lf-home-pin"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg></div>`,
+      html: '<div class="sp-lf-home-pin"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg></div>',
       iconSize: [28, 28],
       iconAnchor: [14, 14]
     });
@@ -194,9 +244,9 @@ window.SademyPP = (function () {
   function renderUrgenteMap() {
     if (typeof L === 'undefined') return;
     const el = document.getElementById('sp-leaflet-urgente');
-    if (!el) return;
+    if (!el || el.offsetParent === null) return;
     const u = getUserCoords();
-    const pros = getProsWithDistance('all').slice(0, 6);
+    const pros = getProsWithDistance('all').slice(0, 5);
     const countEl = document.getElementById('sp-urgente-avail-count');
     if (countEl) countEl.textContent = `${pros.length} profesionales disponibles ahora`;
 
@@ -226,7 +276,7 @@ window.SademyPP = (function () {
   function renderSearchingMap(offers) {
     if (typeof L === 'undefined') return;
     const el = document.getElementById('sp-leaflet-searching');
-    if (!el) return;
+    if (!el || el.offsetParent === null) return;
     const u = getUserCoords();
 
     if (!maps.searching) {
@@ -241,19 +291,19 @@ window.SademyPP = (function () {
 
     const outerCircle = L.circle([u.lat, u.lng], {
       radius: 2600,
-      color: '#197751',
+      color: '#12795A',
       weight: 1.5,
       opacity: 0.3,
-      fillColor: '#197751',
+      fillColor: '#12795A',
       fillOpacity: 0.03
     }).addTo(maps.searching);
 
     const innerCircle = L.circle([u.lat, u.lng], {
       radius: 1300,
-      color: '#197751',
+      color: '#12795A',
       weight: 1.5,
       opacity: 0.5,
-      fillColor: '#197751',
+      fillColor: '#12795A',
       fillOpacity: 0.08
     }).addTo(maps.searching);
 
@@ -280,13 +330,12 @@ window.SademyPP = (function () {
   function renderTrackingMap() {
     if (typeof L === 'undefined') return;
     const el = document.getElementById('sp-leaflet-tracking');
-    if (!el) return;
+    if (!el || el.offsetParent === null) return;
     const u = getUserCoords();
     const o = state.activeOrder;
     const startLat = o.proLat || -32.3920;
     const startLng = o.proLng || -63.2300;
 
-    // Interpolar posición según paso actual (1..4)
     const progressMap = { 1: 0.12, 2: 0.65, 3: 0.95, 4: 1.0 };
     const ratio = progressMap[o.trackingStep] || 0.65;
     const curLat = startLat + (u.lat - startLat) * ratio;
@@ -306,7 +355,7 @@ window.SademyPP = (function () {
         [startLat, u.lng],
         [u.lat, u.lng]
       ],
-      { color: '#197751', weight: 4.5, dashArray: '4 10', opacity: 0.9 }
+      { color: '#12795A', weight: 4.5, dashArray: '4 10', opacity: 0.92 }
     ).addTo(maps.tracking);
 
     const homeM = L.marker([u.lat, u.lng], { icon: createHomeIcon() }).addTo(maps.tracking).bindPopup('Tu domicilio');
@@ -320,53 +369,92 @@ window.SademyPP = (function () {
   }
 
   function refreshMaps() {
+    renderHomeNearbyPros();
     if (state.currentScreen === 'home' && state.homeMode === 'urgente') renderUrgenteMap();
     if (state.currentScreen === 'urgent-searching') renderUrgentSearchingScreen();
     if (state.currentScreen === 'urgent-tracking') renderTrackingScreen();
     if (state.currentScreen === 'buscar') renderBuscarScreen();
-    renderDesktopProsShowcase();
   }
 
-  function renderDesktopProsShowcase() {
-    const grid = document.getElementById('sp-desktop-pros-grid');
-    if (!grid) return;
-    const pros = getProsWithDistance('all').slice(0, 6);
-    grid.innerHTML = pros.map(p => `
-      <div class="sp-desk-pro-card">
-        <div class="sp-desk-pro-top">
-          <img src="${p.avatar || 'assets/marcos.jpg'}" alt="${p.name}" class="sp-desk-pro-photo">
-          <div style="min-width:0;">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <strong style="font-size:15px; color:#111C18;">${p.name}</strong>
-              <span class="sp-badge-mint" style="margin-left:0;">VERIFICADO</span>
+  /* ========================================================================
+     HOME: PROFESIONALES CERCA TUYO (MÓVIL 2 + PC 3 TARJETAS)
+     ======================================================================== */
+  function renderHomeNearbyPros() {
+    const list = document.getElementById('sp-home-nearby-list');
+    if (!list) return;
+    const pros = getFeaturedPros();
+    const circleClasses = ['', 'green', 'amber'];
+    list.innerHTML = pros.map((p, idx) => `
+      <button type="button" class="sp-nearby-card${idx >= 2 ? ' sp-nearby-card-extra' : ''}" onclick="SademyPP.openPublicProProfile('${p.id}')">
+        <div class="sp-nearby-card-top" style="display:flex;align-items:center;gap:12px;width:100%;">
+          <div class="sp-av-circle ${circleClasses[idx] || ''}" style="width:52px;height:52px;font-size:17px;">${p.initials}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;flex-wrap:wrap;">
+              <span>${p.name}</span>
+              <span class="sp-badge-mint sp-mobile-only">${idx === 0 ? 'VERIFICADO' : 'PRO'}</span>
             </div>
-            <div style="font-size:12.5px; color:#5C6660; margin-top:2px;">${p.trade}</div>
+            <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">
+              ${p.trade.split(' ')[0]} · ${p.rating.toFixed(1).replace('.', ',')} · ${p.completedJobs || 38} trabajos
+            </div>
           </div>
+          <div class="sp-mobile-only" style="text-align:right;font-size:12px;font-weight:700;color:#12795A;flex-shrink:0;">${p.distLabel}</div>
         </div>
-        <div style="font-size:12.5px; color:#5C6660; line-height:1.45;">
-          ${p.zone || 'Villa María, Córdoba'} · <strong>${p.distLabel}</strong> · ★ ${p.rating} (${p.reviewsCount})
+        <div class="sp-desktop-flex" style="margin-top:14px;gap:8px;flex-wrap:wrap;">
+          <span class="sp-badge-mint" style="font-size:11px;padding:4px 9px;">${idx === 1 ? 'PRO' : 'VERIFICADO'}</span>
+          <span class="sp-badge-mint" style="font-size:11px;padding:4px 9px;background:#EFE9D3;color:#131B22;">${p.rating.toFixed(1).replace('.', ',')} · ${p.completedJobs || 38} trabajos · ${p.distLabel}</span>
         </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:10px; border-top:1px solid #EAE5D8;">
-          <div>
-            <span style="font-size:11px; color:#7A837D; display:block;">Desde</span>
-            <strong style="font-size:16px; color:#111C18;">${p.priceHint}</strong>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="sp-btn-outline-pill" style="padding:7px 12px; font-size:12px;" onclick="if(typeof openProDetailModal==='function') openProDetailModal('${p.id}')">Perfil</button>
-            <button type="button" class="sp-btn-green-pill" style="width:auto; padding:7px 14px; font-size:12.5px;" onclick="SademyPP.startScheduleFromHome('${p.trade}', '${p.category}')">Agendar</button>
-          </div>
-        </div>
-      </div>
+        <div class="sp-nearby-desc">${p.bio || 'Profesional matriculado disponible esta semana en Villa María.'}</div>
+      </button>
     `).join('');
+  }
+
+  /* ========================================================================
+     NAVEGACIÓN Y HEADER CONTEXTUAL PC
+     ======================================================================== */
+  function syncDesktopHeader(screenId) {
+    const header = document.getElementById('sp-pc-header');
+    const navLinks = document.getElementById('sp-pc-nav-links');
+    const headDefault = document.getElementById('sp-pc-head-default');
+    const headSearching = document.getElementById('sp-pc-head-searching');
+    const headTracking = document.getElementById('sp-pc-head-tracking');
+    const headCompleted = document.getElementById('sp-pc-head-completed');
+
+    if (!header) return;
+    header.classList.toggle('is-hidden', screenId === 'pro-panel');
+
+    const isContextualFlow = ['urgent-searching', 'urgent-tracking', 'completed'].includes(screenId);
+    if (navLinks) navLinks.style.display = isContextualFlow ? 'none' : '';
+
+    if (headDefault) headDefault.style.display = isContextualFlow ? 'none' : '';
+    if (headSearching) headSearching.style.display = screenId === 'urgent-searching' ? 'flex' : 'none';
+    if (headTracking) headTracking.style.display = screenId === 'urgent-tracking' ? 'flex' : 'none';
+    if (headCompleted) headCompleted.style.display = screenId === 'completed' ? 'flex' : 'none';
+
+    const loginBtn = document.getElementById('sp-pc-login-btn');
+    const regBtn = document.getElementById('sp-pc-register-btn');
+    const hasUser = typeof appState !== 'undefined' && appState.currentUser;
+    if (loginBtn) {
+      loginBtn.textContent = hasUser ? appState.currentUser.name : 'Iniciar sesión';
+      loginBtn.onclick = hasUser ? () => switchBottomNav('cuenta') : () => openAuthModal('login');
+    }
+    if (regBtn) {
+      regBtn.textContent = hasUser ? 'Mi cuenta' : 'Registrarme';
+      regBtn.onclick = hasUser ? () => switchBottomNav('cuenta') : () => openAuthModal('register');
+    }
   }
 
   function goScreen(screenId) {
     safeFeedback();
+    if (screenId !== state.currentScreen && state.currentScreen !== 'pro-public') {
+      state.previousScreen = state.currentScreen;
+    }
     state.currentScreen = screenId;
     document.querySelectorAll('.sp-screen').forEach(el => el.classList.remove('active'));
     const target = document.getElementById(`sp-screen-${screenId}`);
     if (target) target.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'instant' });
+
+    syncDesktopHeader(screenId);
 
     if (screenId === 'home' && state.homeMode === 'urgente') renderUrgenteMap();
     if (screenId === 'schedule') renderScheduleScreen();
@@ -376,24 +464,27 @@ window.SademyPP = (function () {
     if (screenId === 'buscar') renderBuscarScreen();
     if (screenId === 'oficios') renderOficiosScreen();
     if (screenId === 'cuenta') renderCuentaScreen();
+    if (screenId === 'pro-public') renderPublicProProfile();
+    if (screenId === 'pro-panel') renderProPanel();
   }
 
   function setHomeMode(mode) {
     safeFeedback();
     state.homeMode = mode;
-    const btnProg = document.getElementById('sp-tab-programado');
-    const btnUrg = document.getElementById('sp-tab-urgente');
     const paneProg = document.getElementById('sp-pane-programado');
     const paneUrg = document.getElementById('sp-pane-urgente');
 
+    document.querySelectorAll('[data-sp-mode="programado"]').forEach(btn => {
+      btn.className = 'sp-mode-tab' + (mode === 'programado' ? ' is-programado-active' : '');
+    });
+    document.querySelectorAll('[data-sp-mode="urgente"]').forEach(btn => {
+      btn.className = 'sp-mode-tab' + (mode === 'urgente' ? ' is-urgente-active' : '');
+    });
+
     if (mode === 'programado') {
-      if (btnProg) btnProg.className = 'sp-mode-tab is-programado-active';
-      if (btnUrg) btnUrg.className = 'sp-mode-tab';
       if (paneProg) paneProg.style.display = 'block';
       if (paneUrg) paneUrg.style.display = 'none';
     } else {
-      if (btnProg) btnProg.className = 'sp-mode-tab';
-      if (btnUrg) btnUrg.className = 'sp-mode-tab is-urgente-active';
       if (paneProg) paneProg.style.display = 'none';
       if (paneUrg) paneUrg.style.display = 'block';
       renderUrgenteMap();
@@ -403,7 +494,7 @@ window.SademyPP = (function () {
   function switchBottomNav(tab) {
     safeFeedback();
     state.activeNavTab = tab;
-    document.querySelectorAll('.sp-nav-item, .sp-desktop-nav-item').forEach(btn => {
+    document.querySelectorAll('.sp-nav-item, .sp-pc-links button').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
     try {
@@ -418,7 +509,19 @@ window.SademyPP = (function () {
     else if (tab === 'cuenta') goScreen('cuenta');
   }
 
-  function startScheduleFromHome(tradeName, tradeCat) {
+  function goHowItWorks() {
+    switchBottomNav('inicio');
+    setHomeMode('programado');
+    setTimeout(() => {
+      const el = document.getElementById('sp-how-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
+  /* ========================================================================
+     AGENDAR CITA (MÓVIL 3 & PC 3)
+     ======================================================================== */
+  function startScheduleFromHome(tradeName, tradeCat, proId) {
     const input = document.getElementById('sp-home-job-input');
     const typed = input ? input.value.trim() : '';
     if (typed) {
@@ -434,37 +537,67 @@ window.SademyPP = (function () {
 
     if (tradeName) state.selectedTradeName = tradeName;
     if (tradeCat) state.selectedTradeCat = tradeCat;
-    state.selectedScheduleProId = null;
+    state.selectedScheduleProId = proId || null;
     goScreen('schedule');
+  }
+
+  function updateJobDescription(val) {
+    state.jobDescription = val;
+  }
+
+  function handleSchedulePhotos(inputEl) {
+    const files = Array.from(inputEl.files || []).slice(0, 4);
+    const wrap = document.getElementById('sp-schedule-photo-thumbs');
+    if (!wrap) return;
+    if (files.length === 0) {
+      wrap.style.display = 'none';
+      wrap.innerHTML = '';
+      return;
+    }
+    state.schedulePhotos = files.map(f => URL.createObjectURL(f));
+    wrap.style.display = 'flex';
+    wrap.innerHTML = state.schedulePhotos.map(url => `<img src="${url}" alt="Foto del trabajo" class="sp-photo-thumb">`).join('');
+    if (typeof showToast === 'function') {
+      showToast('Fotos adjuntadas', `${files.length} foto(s) sumadas para presupuestar con precisión.`);
+    }
   }
 
   function selectEmergency(id, label, trade, btnEl) {
     safeFeedback();
     const catMap = { luz: 'electricidad', agua: 'plomeria', gas: 'gas', cerradura: 'cerrajeria' };
     state.selectedEmergency = { id, label, trade, cat: catMap[id] || 'electricidad' };
-    document.querySelectorAll('.sp-emergency-chip').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.sp-prob-btn').forEach(c => c.classList.remove('selected'));
     if (btnEl) btnEl.classList.add('selected');
+    const gasBanner = document.getElementById('sp-gas-safety-banner');
+    if (gasBanner) gasBanner.style.display = id === 'gas' ? 'block' : 'none';
   }
 
   function startUrgentFlow() {
+    const addrEl = document.getElementById('sp-urgente-address-input');
+    if (addrEl && addrEl.value.trim()) {
+      state.urgenteAddress = addrEl.value.trim();
+    }
     goScreen('urgent-searching');
   }
 
   function renderScheduleScreen() {
     const sub = document.getElementById('sp-schedule-sub');
+    const subDesk = document.getElementById('sp-schedule-sub-desk');
     const cityEl = document.getElementById('sp-city-label');
-    const cityShort = (cityEl ? cityEl.textContent : 'Villa María, Córdoba').split(',')[0];
+    const fullCity = cityEl ? cityEl.textContent : 'Villa María, Córdoba';
+    const cityShort = fullCity.split(',')[0];
     if (sub) sub.textContent = `${state.selectedTradeName} · ${cityShort}`;
+    if (subDesk) subDesk.textContent = `${state.selectedTradeName} · ${fullCity}`;
 
-    const pedidoEl = document.getElementById('sp-schedule-pedido-text');
-    if (pedidoEl) pedidoEl.textContent = state.jobDescription;
+    const ta = document.getElementById('sp-schedule-job-textarea');
+    if (ta && ta.value !== state.jobDescription) ta.value = state.jobDescription;
 
     const daysEl = document.getElementById('sp-days-container');
     if (daysEl) {
       daysEl.innerHTML = DAYS.map((d, idx) => `
         <button type="button" class="sp-day-pill ${idx === state.selectedDayIdx ? 'selected' : ''}" onclick="SademyPP.pickDay(${idx})">
-          <div class="sp-day-name">${d.short}</div>
-          <div class="sp-day-num">${d.num}</div>
+          <span style="font-size:12px;font-weight:700;opacity:${idx === state.selectedDayIdx ? '0.92' : '0.72'};">${d.short}</span>
+          <span style="font-size:21px;font-weight:800;">${d.num}</span>
         </button>
       `).join('');
     }
@@ -486,24 +619,23 @@ window.SademyPP = (function () {
     const prosEl = document.getElementById('sp-schedule-pros');
     if (prosEl) {
       prosEl.innerHTML = pros.map((pro, idx) => `
-        <div class="sp-pro-pick-card ${pro.id === state.selectedScheduleProId ? 'selected' : ''}" onclick="SademyPP.pickSchedulePro('${pro.id}')">
-          <div class="sp-pro-pick-left">
-            <div class="sp-initials-circle ${idx % 2 === 1 ? 'green' : ''}">${pro.initials}</div>
-            <div>
-              <div class="sp-pro-pick-name">${pro.name}</div>
-              <div class="sp-pro-pick-meta">${pro.trade} · ${pro.rating.toFixed(1).replace('.', ',')} · ${pro.distLabel}</div>
-            </div>
-          </div>
-          <div>
-            <div class="sp-pro-pick-price-label">Presupuesto</div>
-            <div class="sp-pro-pick-price-val">${formatARS(pro.numericPrice)}</div>
-          </div>
-        </div>
+        <button type="button" class="sp-pro-pick-card ${pro.id === state.selectedScheduleProId ? 'selected' : ''}" onclick="SademyPP.pickSchedulePro('${pro.id}')">
+          <span class="sp-av-circle ${idx % 2 === 1 ? 'green' : ''}" style="width:52px;height:52px;font-size:16px;">${pro.initials}</span>
+          <span style="flex:1;text-align:left;min-width:0;">
+            <span style="display:block;font-weight:800;font-size:16px;">${pro.name}</span>
+            <span style="display:block;font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">${pro.trade} · ${pro.rating.toFixed(1).replace('.', ',')} · a ${pro.distLabel}</span>
+          </span>
+          <span style="text-align:right;flex-shrink:0;">
+            <span style="display:block;font-size:11px;font-weight:700;color:#5B6670;">Presupuesto</span>
+            <span style="display:block;font-size:18px;font-weight:800;">${formatARS(pro.numericPrice)}</span>
+          </span>
+        </button>
       `).join('');
     }
 
     const pickedPro = pros.find(p => p.id === state.selectedScheduleProId) || pros[0];
-    const labor = pickedPro ? pickedPro.numericPrice : 18000;
+    const pickedIdx = Math.max(0, pros.findIndex(p => p.id === pickedPro?.id));
+    const labor = pickedPro ? pickedPro.numericPrice : 21000;
     const insurance = 1800;
     const total = labor + insurance;
 
@@ -516,9 +648,22 @@ window.SademyPP = (function () {
 
     const day = DAYS[state.selectedDayIdx] || DAYS[1];
     const startHour = state.selectedTimeSlot.split('–')[0].trim();
-    const confirmBtn = document.getElementById('sp-schedule-confirm-btn');
-    if (confirmBtn && pickedPro) {
-      confirmBtn.textContent = `Confirmar con ${pickedPro.name} · ${day.full} ${day.num}, ${startHour} hs`;
+
+    const sumAv = document.getElementById('sp-sum-pro-av');
+    const sumName = document.getElementById('sp-sum-pro-name');
+    const sumWhen = document.getElementById('sp-sum-pro-when');
+    if (pickedPro) {
+      if (sumAv) {
+        sumAv.textContent = pickedPro.initials;
+        sumAv.className = `sp-av-circle ${pickedIdx % 2 === 1 ? 'green' : ''}`;
+      }
+      if (sumName) sumName.textContent = pickedPro.name;
+      if (sumWhen) sumWhen.textContent = `${day.full} ${day.num}, ${startHour} hs`;
+    }
+
+    const mobCta = document.getElementById('sp-schedule-confirm-mob');
+    if (mobCta && pickedPro) {
+      mobCta.textContent = `Confirmar con ${pickedPro.name} · ${day.full} ${day.num}, ${startHour} hs`;
     }
   }
 
@@ -592,11 +737,19 @@ window.SademyPP = (function () {
     goScreen('urgent-tracking');
   }
 
+  /* ========================================================================
+     URGENTE: BUSCANDO & TRACKING (MÓVIL 4-5 & PC 4-5)
+     ======================================================================== */
   function renderUrgentSearchingScreen() {
     const pill = document.getElementById('sp-searching-pill-text');
-    if (pill) pill.textContent = `Urgente · ${state.selectedEmergency.label}`;
+    const pillDesk = document.getElementById('sp-searching-pill-text-desk');
+    const addrDesk = document.getElementById('sp-searching-address-pill');
+    const labelText = `Urgente · ${state.selectedEmergency.label}`;
+    if (pill) pill.textContent = labelText;
+    if (pillDesk) pillDesk.textContent = labelText;
+    if (addrDesk) addrDesk.textContent = `Buscando los más cercanos a ${state.urgenteAddress.split(',')[0]}`;
 
-    const offers = getProsWithDistance(state.selectedEmergency.cat).slice(0, 3);
+    const offers = getProsWithDistance(state.selectedEmergency.cat).slice(0, 2);
     const titleEl = document.getElementById('sp-searching-count-title');
     if (titleEl) titleEl.textContent = `${offers.length} profesionales respondieron`;
 
@@ -606,23 +759,24 @@ window.SademyPP = (function () {
         if (idx === 0) {
           return `
             <div class="sp-offer-card highlighted">
-              <div class="sp-offer-top">
-                <div class="sp-pro-pick-left">
-                  <div class="sp-initials-circle">${pro.initials}</div>
-                  <div>
-                    <div class="sp-pro-pick-name">${pro.name} <span class="sp-badge-mint">VERIFICADO</span></div>
-                    <div class="sp-pro-pick-meta">${pro.trade} · ${pro.rating.toFixed(1).replace('.', ',')} · ${pro.distLabel}</div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="sp-av-circle" style="width:52px;height:52px;font-size:17px;">${pro.initials}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;flex-wrap:wrap;">
+                    <span>${pro.name}</span>
+                    <span class="sp-badge-mint">VERIFICADO</span>
                   </div>
+                  <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">${pro.trade} · ${pro.rating.toFixed(1).replace('.', ',')} · ${pro.distLabel}</div>
                 </div>
-                <div style="text-align:right; flex-shrink:0;">
-                  <div style="font-size:17px; font-weight:800; color:#111C18; line-height:1.1;">${pro.etaMin} min</div>
-                  <div style="font-size:11px; color:#5C6660;">llega en</div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;line-height:1;">${pro.etaMin} min</div>
+                  <div style="font-size:11.5px;font-weight:700;color:#5B6670;">llega en</div>
                 </div>
               </div>
-              <div class="sp-offer-bottom">
-                <div>
-                  <div style="font-size:11.5px; color:#5C6660;">Presupuesto cerrado</div>
-                  <div style="font-size:15px; font-weight:800; color:#111C18;">${formatARS(pro.numericPrice)} <span style="font-size:12px; font-weight:500; color:#5C6660;">con materiales</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div style="font-size:12.5px;font-weight:600;color:#5B6670;line-height:1.35;">
+                  Presupuesto cerrado<br>
+                  <b style="font-size:19px;color:#131B22;font-weight:800;">${formatARS(pro.numericPrice)}</b> con materiales
                 </div>
                 <button type="button" class="sp-btn-accept-amber" onclick="SademyPP.acceptUrgentOffer('${pro.id}')">Aceptar</button>
               </div>
@@ -630,20 +784,20 @@ window.SademyPP = (function () {
           `;
         }
         return `
-          <div class="sp-offer-card" onclick="SademyPP.acceptUrgentOffer('${pro.id}')" style="cursor:pointer;">
-            <div class="sp-offer-top">
-              <div class="sp-pro-pick-left">
-                <div class="sp-initials-circle green">${pro.initials}</div>
-                <div>
-                  <div class="sp-pro-pick-name">${pro.name} <span class="sp-badge-mint">PRO</span></div>
-                  <div class="sp-pro-pick-meta">${pro.rating.toFixed(1).replace('.', ',')} · ${pro.distLabel} · <strong>${formatARS(pro.numericPrice)}</strong></div>
-                </div>
+          <div class="sp-offer-card" onclick="SademyPP.acceptUrgentOffer('${pro.id}')" style="cursor:pointer;flex-direction:row;align-items:center;gap:12px;">
+            <div class="sp-av-circle green" style="width:52px;height:52px;font-size:17px;">${pro.initials}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;flex-wrap:wrap;">
+                <span>${pro.name}</span>
+                <span class="sp-badge-mint">PRO</span>
               </div>
-              <div style="text-align:right; flex-shrink:0;">
-                <div style="font-size:17px; font-weight:800; color:#111C18; line-height:1.1;">${pro.etaMin} min</div>
-                <div style="font-size:11px; color:#5C6660;">llega en</div>
-              </div>
+              <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">${pro.rating.toFixed(1).replace('.', ',')} · ${pro.distLabel} · <b style="color:#131B22;">${formatARS(pro.numericPrice)}</b></div>
             </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;line-height:1;">${pro.etaMin} min</div>
+              <div style="font-size:11.5px;font-weight:700;color:#5B6670;">llega en</div>
+            </div>
+            <button type="button" class="sp-pc-btn sp-desktop-flex" style="min-height:44px;font-size:14px;padding:0 18px;">Elegir</button>
           </div>
         `;
       }).join('');
@@ -733,7 +887,7 @@ window.SademyPP = (function () {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newOrderObj)
-      }).catch(() => { });
+      }).catch(() => {});
 
       const userPhone = localStorage.getItem('sademy_user_wa_phone');
       if (userPhone && window.SademyWhatsApp) {
@@ -744,7 +898,7 @@ window.SademyPP = (function () {
           event: info.event || 'order_confirmed'
         });
       }
-    } catch (_) { }
+    } catch (_) {}
   }
 
   function renderTrackingScreen() {
@@ -764,6 +918,9 @@ window.SademyPP = (function () {
       4: 'Trabajo en curso'
     };
 
+    const homePill = document.getElementById('sp-track-home-pill');
+    if (homePill) homePill.textContent = `Tu casa · ${state.urgenteAddress.split(',')[0]}`;
+
     const statusLine = document.getElementById('sp-track-status-line');
     const etaLine = document.getElementById('sp-track-eta-line');
     const distLine = document.getElementById('sp-track-dist-line');
@@ -779,7 +936,7 @@ window.SademyPP = (function () {
     if (distLine) distLine.textContent = o.trackingStep >= 3 ? '0,0 km' : o.distanceKm;
     if (avatarEl) {
       avatarEl.textContent = o.proInitials;
-      avatarEl.className = `sp-initials-circle ${o.proInitialsClass}`;
+      avatarEl.className = `sp-av-circle ${o.proInitialsClass}`;
     }
     if (nameEl) nameEl.textContent = o.proName;
     if (badgeEl) badgeEl.textContent = o.proBadge;
@@ -819,6 +976,9 @@ window.SademyPP = (function () {
     window.location.href = `tel:${phone}`;
   }
 
+  /* ========================================================================
+     TRABAJO TERMINADO (MÓVIL 6 & PC 6)
+     ======================================================================== */
   function renderCompletedScreen() {
     const o = state.activeOrder;
     const av = document.getElementById('sp-comp-avatar');
@@ -828,7 +988,7 @@ window.SademyPP = (function () {
 
     if (av) {
       av.textContent = o.proInitials;
-      av.className = `sp-initials-circle ${o.proInitialsClass}`;
+      av.className = `sp-av-circle ${o.proInitialsClass}`;
     }
     if (title) title.textContent = `${o.proName} · ${o.proTrade}`;
     if (sub) sub.textContent = o.summaryJob;
@@ -874,8 +1034,8 @@ window.SademyPP = (function () {
       const filled = n <= state.rating;
       return `
         <button type="button" class="sp-star-btn" onclick="SademyPP.setRating(${n})" aria-label="${n} estrellas">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="${filled ? '#F2A629' : '#EDE8DA'}" stroke="#1E2823" stroke-width="1.6" stroke-linejoin="round">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="${filled ? '#F5A524' : '#EFE9D3'}" stroke="#131B22" stroke-width="1.6" stroke-linejoin="round">
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"></path>
           </svg>
         </button>
       `;
@@ -899,7 +1059,9 @@ window.SademyPP = (function () {
       return;
     }
 
-    // Actualizar orden y promedio real del profesional en memoria
+    const reviewTextEl = document.getElementById('sp-completed-review-text');
+    const comment = (reviewTextEl && reviewTextEl.value.trim()) || 'Servicio confirmado con PIN de seguridad.';
+
     if (typeof PROFESSIONALS_DATA !== 'undefined') {
       const pro = PROFESSIONALS_DATA.find(p => p.id === state.activeOrder.proId);
       if (pro) {
@@ -916,7 +1078,7 @@ window.SademyPP = (function () {
         ord.completed = true;
         ord.status = 'Finalizado con éxito';
         ord.statusBadgeClass = 'badge-completed';
-        ord.review = { stars: state.rating, comment: 'Servicio confirmado con PIN de seguridad.' };
+        ord.review = { stars: state.rating, comment };
       }
       if (typeof saveAppState === 'function') saveAppState();
     }
@@ -946,6 +1108,388 @@ window.SademyPP = (function () {
     }, 900);
   }
 
+  /* ========================================================================
+     PERFIL PÚBLICO DEL PROFESIONAL (MÓVIL 7 & 8 + PC 8)
+     ======================================================================== */
+  function openPublicProProfile(proId, initialTab) {
+    state.publicProId = proId || 'pro-1';
+    state.publicProTab = initialTab || 'sobre';
+    goScreen('pro-public');
+  }
+
+  function goBackFromProProfile() {
+    const fallback = ['home', 'buscar', 'oficios', 'schedule', 'pro-panel'].includes(state.previousScreen)
+      ? state.previousScreen
+      : 'home';
+    goScreen(fallback);
+  }
+
+  function switchPublicProTab(tab) {
+    safeFeedback();
+    state.publicProTab = tab;
+    renderPublicProTabsVisibility();
+  }
+
+  function renderPublicProTabsVisibility() {
+    const tab = state.publicProTab || 'sobre';
+    document.querySelectorAll('.sp-pub-tab').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.pubTab === tab);
+    });
+
+    const isMobile = window.innerWidth < 768;
+    const heroWrap = document.getElementById('sp-pub-hero-wrap');
+    const pSobre = document.getElementById('sp-pub-panel-sobre');
+    const pTrabajos = document.getElementById('sp-pub-panel-trabajos');
+    const pResenas = document.getElementById('sp-pub-panel-resenas');
+
+    if (!isMobile) {
+      if (heroWrap) heroWrap.style.display = 'block';
+      if (pSobre) pSobre.style.display = 'flex';
+      if (pTrabajos) pTrabajos.style.display = 'block';
+      if (pResenas) pResenas.style.display = 'block';
+      return;
+    }
+
+    if (tab === 'sobre') {
+      if (heroWrap) heroWrap.style.display = 'block';
+      if (pSobre) pSobre.style.display = 'flex';
+      if (pTrabajos) pTrabajos.style.display = 'none';
+      if (pResenas) pResenas.style.display = 'none';
+    } else if (tab === 'trabajos') {
+      // Móvil 8 (07): Trabajos realizados + Reseñas debajo
+      if (heroWrap) heroWrap.style.display = 'none';
+      if (pSobre) pSobre.style.display = 'none';
+      if (pTrabajos) pTrabajos.style.display = 'block';
+      if (pResenas) pResenas.style.display = 'block';
+    } else {
+      if (heroWrap) heroWrap.style.display = 'none';
+      if (pSobre) pSobre.style.display = 'none';
+      if (pTrabajos) pTrabajos.style.display = 'none';
+      if (pResenas) pResenas.style.display = 'block';
+    }
+  }
+
+  function renderPublicProProfile() {
+    const list = typeof PROFESSIONALS_DATA !== 'undefined' ? PROFESSIONALS_DATA : [];
+    const pro = list.find(p => p.id === state.publicProId) || list[0] || {
+      id: 'pro-1',
+      name: 'Marcos R.',
+      trade: 'Electricista matriculado',
+      category: 'electricidad',
+      matricula: 'COPIME #4829',
+      rating: 4.9,
+      reviewsCount: 38,
+      completedJobs: 38,
+      responseTime: '15 min',
+      zone: 'Villa María · hasta 8 km',
+      city: 'Villa María, Córdoba',
+      bio: 'Electricista con 12 años de experiencia en instalaciones domiciliarias, tableros y luminarias LED. Paso presupuesto por escrito antes de empezar y dejo todo limpio.',
+      skills: ['Instalación de luz', 'Tableros y térmicas', 'Tomacorrientes', 'Luminarias LED', 'Urgencias eléctricas']
+    };
+
+    const ini = getInitials(pro.name);
+    const ratingStr = Number(pro.rating || 4.9).toFixed(1).replace('.', ',');
+    const reviewsCount = pro.reviewsCount || 31;
+    const jobsCount = pro.completedJobs || reviewsCount;
+    const respClean = String(pro.responseTime || '15 min').replace('< ', '');
+
+    const mobTitle = document.getElementById('sp-pub-mob-title');
+    if (mobTitle) mobTitle.textContent = state.publicProTab === 'trabajos' ? pro.name : 'Perfil';
+
+    const bc = document.getElementById('sp-pub-breadcrumb');
+    if (bc) bc.innerHTML = `Profesionales › ${pro.trade.split(' ')[0]} › <b style="color:#131B22;">${pro.name}</b>`;
+
+    const av = document.getElementById('sp-pub-avatar');
+    if (av) av.textContent = ini;
+
+    const nm = document.getElementById('sp-pub-name');
+    if (nm) nm.textContent = pro.name;
+
+    const tr = document.getElementById('sp-pub-trade');
+    if (tr) tr.textContent = pro.trade;
+
+    const loc = document.getElementById('sp-pub-location');
+    if (loc) loc.textContent = pro.city || 'Villa María, Córdoba';
+
+    const inlRat = document.getElementById('sp-pub-inline-rating');
+    if (inlRat) inlRat.innerHTML = `${starsHtml(pro.rating || 4.9, 15)} <b style="color:#131B22;">${ratingStr}</b> (${reviewsCount} reseñas)`;
+
+    const sRat = document.getElementById('sp-pub-stat-rating');
+    const sJobs = document.getElementById('sp-pub-stat-jobs');
+    const sResp = document.getElementById('sp-pub-stat-resp');
+    if (sRat) sRat.textContent = `${ratingStr} ★`;
+    if (sJobs) sJobs.textContent = String(jobsCount);
+    if (sResp) sResp.textContent = respClean;
+
+    const bio = document.getElementById('sp-pub-bio');
+    if (bio) bio.textContent = pro.bio;
+
+    const skills = document.getElementById('sp-pub-skills');
+    if (skills) {
+      const skList = pro.skills || ['Instalación de luz', 'Tableros y térmicas', 'Urgencias'];
+      skills.innerHTML = skList.map(s => `<span class="sp-chip">${s}</span>`).join('');
+    }
+
+    const matText = pro.matricula ? `Matrícula ${pro.matricula} vigente` : 'Matrícula profesional vigente';
+    const mobMat = document.getElementById('sp-pub-mob-matricula');
+    const deskMat = document.getElementById('sp-pub-desk-matricula');
+    if (mobMat) mobMat.textContent = matText;
+    if (deskMat) deskMat.textContent = matText;
+
+    const ctaTitle = document.getElementById('sp-pub-cta-title');
+    if (ctaTitle) ctaTitle.textContent = `Pedile un presupuesto a ${pro.name.split(' ')[0]}`;
+
+    const respHint = document.getElementById('sp-pub-resp-hint');
+    if (respHint) respHint.textContent = `Suele responder en unos ${respClean}`;
+
+    const zoneText = document.getElementById('sp-pub-zone-text');
+    if (zoneText) zoneText.textContent = pro.zone ? `${pro.zone} · hasta 8 km` : 'Villa María · hasta 8 km';
+
+    const jTot = document.getElementById('sp-pub-jobs-total');
+    if (jTot) jTot.textContent = `${jobsCount} en total`;
+
+    const gal = document.getElementById('sp-pub-portfolio');
+    if (gal) {
+      gal.innerHTML = DEFAULT_PORTFOLIO.map(item => `
+        <div class="sp-gal-item">
+          <div class="sp-gal-thumb" style="background:${item.bg};">${portfolioIconSvg(item.icon, item.stroke)}</div>
+          <div style="margin:8px 4px 2px;font-size:13px;font-weight:800;line-height:1.25;">${item.title}</div>
+          <div style="margin:0 4px 4px;font-size:11.5px;color:#5B6670;font-weight:600;">${item.date}</div>
+        </div>
+      `).join('');
+    }
+
+    const rAll = document.getElementById('sp-pub-reviews-all');
+    const rBig = document.getElementById('sp-pub-rating-big');
+    const rStars = document.getElementById('sp-pub-rating-stars');
+    const rCount = document.getElementById('sp-pub-rating-count');
+    if (rAll) rAll.textContent = `Ver las ${reviewsCount}`;
+    if (rBig) rBig.textContent = ratingStr;
+    if (rStars) rStars.innerHTML = starsHtml(pro.rating || 4.9, 15);
+    if (rCount) rCount.textContent = `${reviewsCount} reseñas`;
+
+    const rList = document.getElementById('sp-pub-reviews-list');
+    if (rList) {
+      rList.innerHTML = DEFAULT_REVIEWS.map(rev => `
+        <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-top:1px solid #EFE9D3;">
+          <div class="sp-av-circle green" style="width:40px;height:40px;font-size:13px;">${rev.ini}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <b style="font-size:15px;">${rev.name}</b>
+              <span style="display:flex;">${starsHtml(rev.stars, 13)}</span>
+            </div>
+            <div style="font-size:12px;color:#5B6670;font-weight:600;margin-top:1px;">${rev.meta}</div>
+            <p style="margin:8px 0 0;font-size:14.5px;line-height:1.5;font-weight:500;color:#131B22;">${rev.text}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    renderPublicProTabsVisibility();
+  }
+
+  function bookPublicPro(mode) {
+    const list = typeof PROFESSIONALS_DATA !== 'undefined' ? PROFESSIONALS_DATA : [];
+    const pro = list.find(p => p.id === state.publicProId) || list[0];
+    if (!pro) return;
+    if (mode === 'urgente') {
+      state.selectedEmergency = { id: 'custom', label: pro.trade.split(' ')[0], trade: pro.trade, cat: pro.category };
+      goScreen('urgent-searching');
+      return;
+    }
+    startScheduleFromHome(pro.trade, pro.category, pro.id);
+  }
+
+  function shareProProfile() {
+    safeFeedback();
+    if (navigator.share) {
+      navigator.share({ title: 'Sademy · Profesional Verificado', url: window.location.href }).catch(() => {});
+    } else if (typeof showToast === 'function') {
+      showToast('Enlace copiado', 'Podés compartir este perfil verificado de Sademy.');
+    }
+  }
+
+  /* ========================================================================
+     PANEL & MI PERFIL DEL PROFESIONAL (MÓVIL 9 + PC 7 + PC 9)
+     ======================================================================== */
+  function openProPanel(initialTab) {
+    state.proPanel.activeTab = initialTab || (window.innerWidth < 768 ? 'perfil' : 'resumen');
+    goScreen('pro-panel');
+  }
+
+  function switchProTab(tab) {
+    safeFeedback();
+    if (['solicitudes', 'agenda', 'cobros', 'clientes'].includes(tab)) {
+      if (window.innerWidth >= 768 && typeof openProDashboardModal === 'function') {
+        const mapTab = { solicitudes: 'oportunidades', agenda: 'crm', cobros: 'billetera', clientes: 'crm' };
+        openProDashboardModal(mapTab[tab] || 'crm', tab === 'cobros' ? 'balance' : 'clients');
+        return;
+      }
+      state.proPanel.activeTab = 'resumen';
+      renderProPanel();
+      if (typeof showToast === 'function') {
+        const labels = { solicitudes: 'Solicitudes programadas', agenda: 'Agenda de visitas', cobros: 'Cobros en custodia', clientes: 'Mis clientes' };
+        showToast(labels[tab] || 'Panel Pro', 'Mostrando resumen actualizado en vivo.');
+      }
+      return;
+    }
+    state.proPanel.activeTab = tab;
+    renderProPanel();
+  }
+
+  function renderProPanel() {
+    const p = state.proPanel;
+    const isProfile = p.activeTab === 'perfil';
+
+    document.querySelectorAll('[data-pro-tab]').forEach(btn => {
+      const isMatch = btn.dataset.proTab === p.activeTab;
+      btn.classList.toggle('on', isMatch);
+      btn.classList.toggle('active', isMatch);
+    });
+
+    const vRes = document.getElementById('sp-pro-view-resumen');
+    const vPerf = document.getElementById('sp-pro-view-perfil');
+    if (vRes) vRes.style.display = isProfile ? 'none' : 'flex';
+    if (vPerf) vPerf.style.display = isProfile ? 'flex' : 'none';
+
+    // Guardia toggle state
+    const gBtn = document.getElementById('sp-pro-guardia-btn');
+    const gDot = document.getElementById('sp-pro-guardia-dot');
+    const gTitle = document.getElementById('sp-pro-guardia-title');
+    const gSub = document.getElementById('sp-pro-guardia-sub');
+    const pToggle = document.getElementById('sp-pro-profile-toggle');
+    if (gBtn) gBtn.style.background = p.guardia ? '#F5A524' : '#FFFFFF';
+    if (gDot) gDot.style.background = p.guardia ? '#131B22' : '#B9B190';
+    if (gTitle) gTitle.textContent = p.guardia ? 'De guardia: recibís urgencias' : 'Fuera de guardia';
+    if (gSub) gSub.textContent = p.guardia ? 'Tocá para pausar' : 'Tocá para activar';
+    if (pToggle) pToggle.classList.toggle('is-off', !p.guardia);
+
+    // Urgent order card state
+    const uPend = document.getElementById('sp-pro-urg-pending');
+    const uAcc = document.getElementById('sp-pro-urg-accepted');
+    const uRej = document.getElementById('sp-pro-urg-rejected');
+    if (uPend) uPend.style.display = p.urgStatus === 'pending' ? 'flex' : 'none';
+    if (uAcc) uAcc.style.display = p.urgStatus === 'accepted' ? 'flex' : 'none';
+    if (uRej) uRej.style.display = p.urgStatus === 'rejected' ? 'block' : 'none';
+
+    const withdrawEl = document.getElementById('sp-pro-withdrawable');
+    if (withdrawEl) withdrawEl.textContent = formatARS(p.withdrawable);
+
+    // Portfolio in PC 9 edit
+    const editGal = document.getElementById('sp-pro-edit-gal');
+    if (editGal) {
+      editGal.innerHTML = DEFAULT_PORTFOLIO.map(item => `
+        <div class="sp-gal-item">
+          <div class="sp-gal-thumb" style="background:${item.bg};">${portfolioIconSvg(item.icon, item.stroke)}</div>
+          <div style="margin:8px 4px 2px;font-size:13px;font-weight:800;line-height:1.25;">${item.title}</div>
+          <div style="margin:0 4px 4px;font-size:11.5px;color:#5B6670;font-weight:600;">${item.date}</div>
+        </div>
+      `).join('');
+    }
+
+    // Verification & completion
+    const compTitle = document.getElementById('sp-pro-completion-title');
+    const compSteps = document.getElementById('sp-pro-completion-steps');
+    const compBar = document.getElementById('sp-pro-completion-bar');
+    const compHint = document.getElementById('sp-pro-completion-hint');
+    const insIc = document.getElementById('sp-pro-ins-ic');
+    const insBadge = document.getElementById('sp-pro-ins-badge');
+    const uploadBtn = document.getElementById('sp-pro-upload-ins-btn');
+
+    if (p.insuranceUploaded) {
+      if (compTitle) compTitle.textContent = 'Tu perfil está al 100%';
+      if (compSteps) compSteps.textContent = '5 de 5 pasos';
+      if (compBar) compBar.style.width = '100%';
+      if (compHint) compHint.textContent = '¡Perfil completo! Destacás primero en búsquedas urgentes y programadas.';
+      if (insIc) {
+        insIc.className = 'sp-pro-check-ic';
+        insIc.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12795A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"></path></svg>';
+      }
+      if (insBadge) {
+        insBadge.className = 'sp-badge-mint';
+        insBadge.textContent = 'Listo';
+      }
+      if (uploadBtn) uploadBtn.style.display = 'none';
+    }
+  }
+
+  function toggleProGuardia() {
+    safeFeedback();
+    state.proPanel.guardia = !state.proPanel.guardia;
+    renderProPanel();
+    if (typeof showToast === 'function') {
+      showToast(
+        state.proPanel.guardia ? 'Guardia activada' : 'Guardia pausada',
+        state.proPanel.guardia ? 'Recibís pedidos urgentes cerca tuyo.' : 'No vas a recibir alertas urgentes hasta activarla.'
+      );
+    }
+  }
+
+  function setProUrgentState(status) {
+    safeFeedback();
+    state.proPanel.urgStatus = status;
+    renderProPanel();
+    if (status === 'accepted' && typeof playSuccessChime === 'function') playSuccessChime();
+  }
+
+  function withdrawProPanel() {
+    safeFeedback();
+    if (state.proPanel.withdrawable <= 0) {
+      if (typeof showToast === 'function') showToast('Saldo retirado', 'Ya transferiste todo el saldo disponible.');
+      return;
+    }
+    const amt = state.proPanel.withdrawable;
+    state.proPanel.withdrawable = 0;
+    renderProPanel();
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') {
+      showToast('Transferencia realizada', `Se acreditaron ${formatARS(amt)} en tu cuenta bancaria/MercadoPago.`);
+    }
+  }
+
+  function uploadProInsurance() {
+    safeFeedback();
+    state.proPanel.insuranceUploaded = true;
+    renderProPanel();
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') {
+      showToast('Seguro verificado', 'Tu perfil llegó al 100% y ya destacás en búsquedas.');
+    }
+  }
+
+  function saveProProfileChanges() {
+    safeFeedback();
+    const n = document.getElementById('sp-pro-input-name')?.value.trim();
+    const t = document.getElementById('sp-pro-input-trade')?.value.trim();
+    const b = document.getElementById('sp-pro-input-bio')?.value.trim();
+    const z = document.getElementById('sp-pro-input-zone')?.value.trim();
+    if (n) state.proPanel.profileName = n;
+    if (t) state.proPanel.profileTrade = t;
+    if (b) state.proPanel.profileBio = b;
+    if (z) state.proPanel.profileZone = z;
+
+    const mobName = document.getElementById('sp-pro-mob-name');
+    const mobSub = document.getElementById('sp-pro-mob-sub');
+    if (mobName) mobName.textContent = state.proPanel.profileName;
+    if (mobSub) mobSub.textContent = `${state.proPanel.profileTrade} · Villa María`;
+
+    if (typeof PROFESSIONALS_DATA !== 'undefined') {
+      const marcos = PROFESSIONALS_DATA.find(item => item.id === 'pro-1');
+      if (marcos) {
+        if (n) marcos.name = n;
+        if (t) marcos.trade = t;
+        if (b) marcos.bio = b;
+      }
+    }
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') {
+      showToast('Cambios guardados', 'Tu perfil público profesional ya está actualizado.');
+    }
+  }
+
+  /* ========================================================================
+     BUSCAR, OFICIOS Y CUENTA
+     ======================================================================== */
   function renderBuscarScreen() {
     const listEl = document.getElementById('sp-buscar-list');
     const chipsEl = document.getElementById('sp-buscar-chips');
@@ -976,35 +1520,35 @@ window.SademyPP = (function () {
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="sp-list-card" style="text-align:center; color:#5C6660; font-size:13.5px;">No hay profesionales con ese filtro.</div>`;
+      listEl.innerHTML = '<div class="sp-pub-card" style="text-align:center;color:#5B6670;font-size:14px;">No hay profesionales con ese filtro.</div>';
       return;
     }
 
-    listEl.innerHTML = filtered.map(p => `
-      <div class="sp-list-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-          <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-            <img src="${p.avatar || 'assets/marcos.jpg'}" alt="${p.name}" style="width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid #197751; flex-shrink:0;">
+    listEl.innerHTML = filtered.map((p, idx) => `
+      <div class="sp-pub-card" style="padding:16px;border-radius:22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <div class="sp-av-circle ${idx % 2 === 1 ? 'green' : ''}" style="width:50px;height:50px;font-size:16px;">${p.initials}</div>
             <div style="min-width:0;">
-              <div style="font-weight:800; font-size:15px; color:#111C18; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <div style="font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span>${p.name}</span>
-                <span class="sp-badge-mint" style="margin-left:0;">VERIFICADO</span>
+                <span class="sp-badge-mint">VERIFICADO</span>
               </div>
-              <div style="font-size:12.5px; color:#5C6660; margin-top:2px;">${p.trade} · ${p.matricula || 'Matriculado'}</div>
-              <div style="font-size:12px; color:#197751; font-weight:700; margin-top:2px;">★ ${p.rating} (${p.reviewsCount}) · ${p.distLabel} · ${p.zone || 'Villa María'}</div>
+              <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">${p.trade} · ${p.matricula || 'Matriculado'}</div>
+              <div style="font-size:12px;color:#12795A;font-weight:700;margin-top:2px;">★ ${p.rating} (${p.reviewsCount}) · ${p.distLabel} · ${p.zone || 'Villa María'}</div>
             </div>
           </div>
-          <div style="text-align:right; flex-shrink:0;">
-            <div style="font-size:15.5px; font-weight:800; color:#111C18;">${p.priceHint}</div>
-            <div style="font-size:11.5px; color:#5C6660;">llega en ~${p.etaMin} min</div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-size:16px;font-weight:800;">${p.priceHint}</div>
+            <div style="font-size:11.5px;color:#5B6670;font-weight:600;">llega en ~${p.etaMin} min</div>
           </div>
         </div>
-        ${p.bio ? `<div style="font-size:12.5px; color:#5C6660; margin-top:9px; line-height:1.45;">${p.bio}</div>` : ''}
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <button type="button" class="sp-btn-green-pill" style="padding:9px 14px; font-size:13px;" onclick="SademyPP.startScheduleFromHome('${p.trade}', '${p.category}')">
+        ${p.bio ? `<div style="font-size:13px;color:#5B6670;margin-top:10px;line-height:1.45;">${p.bio}</div>` : ''}
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" class="sp-btn-pill-green" style="min-height:42px;font-size:13.5px;" onclick="SademyPP.startScheduleFromHome('${p.trade}', '${p.category}', '${p.id}')">
             Agendar cita
           </button>
-          <button type="button" class="sp-btn-outline-pill" style="padding:9px 14px; font-size:13px; flex:0 0 auto;" onclick="if(typeof openProDetailModal==='function') openProDetailModal('${p.id}')">
+          <button type="button" class="sp-btn-pill-outline" style="min-height:42px;font-size:13.5px;width:auto;flex:0 0 auto;" onclick="SademyPP.openPublicProProfile('${p.id}')">
             Ver perfil
           </button>
         </div>
@@ -1054,6 +1598,15 @@ window.SademyPP = (function () {
     renderBuscarScreen();
   }
 
+  function getTradeSvg(icon) {
+    if (icon === 'drop') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"></path></svg>';
+    if (icon === 'bolt') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>';
+    if (icon === 'flame') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-2.7 7-6.5 0-3-2-5-3-7-1 1.5-2 2-3 2 0-3-1-6-4-8 0 4-4 6-4 12.5C5 19.3 8 22 12 22z"></path></svg>';
+    if (icon === 'lock') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>';
+    if (icon === 'paint') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="6" rx="2"></rect><path d="M17 6h3v6h-9v3M11 15v6"></path></svg>';
+    return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"></rect><path d="M3 12h18M9 4v8M15 12v8"></path></svg>';
+  }
+
   function renderOficiosScreen() {
     const grid = document.getElementById('sp-oficios-full-grid');
     if (!grid) return;
@@ -1061,7 +1614,7 @@ window.SademyPP = (function () {
       { cat: 'plomeria', name: 'Plomería y Sanitarios', count: '124 pros', price: 'Desde $15.000', desc: 'Destapes, pérdidas de agua, termofusión, griferías y bombas presurizadoras.', icon: 'drop' },
       { cat: 'electricidad', name: 'Electricidad', count: '98 pros', price: 'Desde $16.500', desc: 'Tableros seccionales, térmicas, disyuntores, luminaria LED y urgencias 24h.', icon: 'bolt' },
       { cat: 'gas', name: 'Gasistas Matriculados', count: '76 matric.', price: 'Desde $22.000', desc: 'Habilitación Ecogas, estufas tiro balanceado, calderas y pruebas de hermeticidad.', icon: 'flame' },
-      { cat: 'albanileria', name: 'Albañilería y Obra', count: '84 espec.', price: 'Desde $25.000', desc: 'Refacciones integrales, revoques, porcelanatos, contrapisos e impermeabilización.', icon: 'brick' },
+      { cat: 'albanileria', name: 'Albañilería y Obra', count: '84 pros', price: 'Desde $25.000', desc: 'Refacciones integrales, revoques, porcelanatos, contrapisos e impermeabilización.', icon: 'brick' },
       { cat: 'pintura', name: 'Pintura y Revestimientos', count: '115 pros', price: 'Desde $6.500/m²', desc: 'Interiores, frentes, tratamiento antihumedad, microcemento y enduido.', icon: 'paint' },
       { cat: 'cerrajeria', name: 'Cerrajería 24h', count: '42 guardia', price: 'Desde $19.000', desc: 'Aperturas sin rotura, puertas blindadas, cambio de combinación y llaves.', icon: 'lock' },
       { cat: 'aire', name: 'Climatización y Split', count: '54 matric.', price: 'Desde $35.000', desc: 'Instalación Split e Inverter CACAAV, carga de gas R410A/R32 y service.', icon: 'wind' },
@@ -1070,31 +1623,20 @@ window.SademyPP = (function () {
     ];
     grid.innerHTML = all.map(t => `
       <div class="sp-oficio-card-rich" onclick="SademyPP.startScheduleFromHome('${t.name}', '${t.cat}')">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <div style="display:flex; align-items:center; gap:12px;">
-            <div class="sp-trade-tile-icon" style="margin:0;">${getTradeSvg(t.icon)}</div>
-            <div>
-              <div style="font-size:15.5px; font-weight:800; color:#111C18; line-height:1.2;">${t.name}</div>
-              <div style="font-size:12px; color:#197751; font-weight:700; margin-top:2px;">${t.count} · Matrícula verificada</div>
-            </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="sp-trade-ic" style="margin:0;flex-shrink:0;">${getTradeSvg(t.icon)}</div>
+          <div>
+            <div style="font-size:16px;font-weight:800;line-height:1.2;">${t.name}</div>
+            <div style="font-size:12px;color:#12795A;font-weight:700;margin-top:2px;">${t.count} · Matrícula verificada</div>
           </div>
         </div>
-        <div style="font-size:13px; color:#5C6660; line-height:1.45;">${t.desc}</div>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:10px; border-top:1px solid #EFECE2;">
-          <strong style="font-size:13.5px; color:#111C18;">${t.price}</strong>
-          <span style="font-size:13px; font-weight:700; color:#197751;">Pedir presupuesto →</span>
+        <div style="font-size:13.5px;color:#5B6670;line-height:1.45;">${t.desc}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px;border-top:1px solid #EFE9D3;">
+          <strong style="font-size:14px;">${t.price}</strong>
+          <span style="font-size:13px;font-weight:700;color:#12795A;">Pedir presupuesto →</span>
         </div>
       </div>
     `).join('');
-  }
-
-  function getTradeSvg(icon) {
-    if (icon === 'drop') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>';
-    if (icon === 'bolt') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
-    if (icon === 'flame') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>';
-    if (icon === 'lock') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
-    if (icon === 'paint') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v7"></path><path d="M3 11h18v2a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-2z"></path></svg>';
-    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 9v12"></path></svg>';
   }
 
   async function renderCuentaScreen() {
@@ -1111,14 +1653,14 @@ window.SademyPP = (function () {
     if (ordersList) {
       const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders.slice(0, 3) : [];
       ordersList.innerHTML = orders.length === 0
-        ? '<div style="font-size:12.5px; color:#5C6660;">Todavía no hay pedidos registrados.</div>'
+        ? '<div style="font-size:13px;color:#5B6670;">Todavía no hay pedidos registrados.</div>'
         : orders.map(o => `
-          <div style="background:#F7F5EE; border:1px solid #E4DFD2; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="background:#FAF7EA;border:1px solid #E6DFC4;border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div style="min-width:0;">
-              <div style="font-size:13px; font-weight:700; color:#111C18; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${o.title}</div>
-              <div style="font-size:11.5px; color:#5C6660;">${o.status || 'Activo'}${o.escrowCode ? ' · PIN ' + o.escrowCode : ''}</div>
+              <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${o.title}</div>
+              <div style="font-size:11.5px;color:#5B6670;">${o.status || 'Activo'}${o.escrowCode ? ' · PIN ' + o.escrowCode : ''}</div>
             </div>
-            <button type="button" class="sp-link-green" style="flex-shrink:0;" onclick="openMyOrdersModal('activos')">Ver</button>
+            <button type="button" class="sp-sec-link" style="flex-shrink:0;" onclick="openMyOrdersModal('activos')">Ver</button>
           </div>
         `).join('');
     }
@@ -1127,8 +1669,6 @@ window.SademyPP = (function () {
       const st = window.SademyWhatsApp.state.status || await window.SademyWhatsApp.checkStatus();
       if (st && st.connected) {
         waBadge.textContent = `WhatsApp Cloud API Activa · ${st.displayPhoneNumber}`;
-        waBadge.style.background = '#E3F3EB';
-        waBadge.style.color = '#197751';
       } else {
         waBadge.textContent = 'WhatsApp API pendiente de verificación';
       }
@@ -1164,14 +1704,34 @@ window.SademyPP = (function () {
     if (h === 'buscar') switchBottomNav('buscar');
     else if (h === 'oficios') switchBottomNav('oficios');
     else if (h === 'cuenta') switchBottomNav('cuenta');
+    else if (h === 'pro' || h === 'sademy-pro') openProPanel('resumen');
+  }
+
+  function toggleMobProEdit() {
+    safeFeedback();
+    const card = document.getElementById('sp-pro-edit-card');
+    const lbl = document.getElementById('sp-mob-edit-profile-lbl');
+    if (!card) return;
+    const isOpen = card.classList.toggle('is-mob-open');
+    if (isOpen) {
+      if (lbl) lbl.textContent = 'Guardar perfil público';
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      saveProProfileChanges();
+      if (lbl) lbl.textContent = 'Editar perfil público';
+    }
   }
 
   function init() {
     document.body.classList.add('sp-shell-active');
     setHomeMode('programado');
+    renderHomeNearbyPros();
     renderCompletedStars();
-    renderDesktopProsShowcase();
+    syncDesktopHeader('home');
     handleInitialHash();
+    window.addEventListener('resize', () => {
+      if (state.currentScreen === 'pro-public') renderPublicProTabsVisibility();
+    });
     if (window.SademyWhatsApp) {
       window.SademyWhatsApp.checkStatus();
     }
@@ -1184,7 +1744,10 @@ window.SademyPP = (function () {
     goScreen,
     setHomeMode,
     switchBottomNav,
+    goHowItWorks,
     startScheduleFromHome,
+    updateJobDescription,
+    handleSchedulePhotos,
     selectEmergency,
     startUrgentFlow,
     pickDay,
@@ -1199,6 +1762,19 @@ window.SademyPP = (function () {
     handlePinKeydown,
     setRating,
     releaseEscrowAndReview,
+    openPublicProProfile,
+    goBackFromProProfile,
+    switchPublicProTab,
+    bookPublicPro,
+    shareProProfile,
+    openProPanel,
+    switchProTab,
+    toggleProGuardia,
+    setProUrgentState,
+    withdrawProPanel,
+    uploadProInsurance,
+    saveProProfileChanges,
+    toggleMobProEdit,
     setSearchFilter,
     setSearchQuery,
     renderCuentaScreen,
