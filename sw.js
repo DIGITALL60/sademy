@@ -1,5 +1,5 @@
 // Sademy Service Worker - PWA Offline & Cache Manager
-const CACHE_NAME = 'sademy-v20261212_greet3';
+const CACHE_NAME = 'sademy-v20261212_greet4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

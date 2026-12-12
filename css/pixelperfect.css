@@ -1987,14 +1987,14 @@ body.sp-shell-active #sademy-preloader {
 
   .sp-pc-hero-poster {
     z-index: 1;
-    transition: opacity 0.22s ease;
+    transition: opacity 0.12s ease;
   }
 
   .sp-pc-hero-canvas {
     z-index: 2;
     opacity: 0;
     transform: scale(1);
-    transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.08s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sp-pc-hero-mascot {
@@ -2010,8 +2010,8 @@ body.sp-shell-active #sademy-preloader {
     display: block;
     pointer-events: none;
     opacity: 0;
-    transform: scale(0.9);
-    transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: scale(0.92);
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sp-pc-hero-stage.is-canvas-active .sp-pc-hero-canvas {
@@ -2025,7 +2025,8 @@ body.sp-shell-active #sademy-preloader {
   .sp-pc-hero-visual.is-greet-done .sp-pc-hero-poster,
   .sp-pc-hero-visual.is-greet-done .sp-pc-hero-canvas {
     opacity: 0 !important;
-    transform: scale(0.95);
+    transform: scale(0.96);
+    transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sp-pc-hero-visual.is-greet-done .sp-pc-hero-mascot {
@@ -2060,7 +2061,7 @@ body.sp-shell-active #sademy-preloader {
     opacity: 0;
     transform: translateY(-10px) scale(0.96);
     pointer-events: none;
-    transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sp-pc-float-custody {
@@ -2076,7 +2077,7 @@ body.sp-shell-active #sademy-preloader {
     opacity: 0;
     transform: translateY(12px) scale(0.96);
     pointer-events: none;
-    transition: opacity 0.42s ease 0.08s, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+    transition: opacity 0.28s ease 0.04s, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
   }
 
   .sp-pc-hero-visual.is-greet-done .sp-pc-float-pro,
