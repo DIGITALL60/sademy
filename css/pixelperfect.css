@@ -1974,16 +1974,17 @@ body.sp-shell-active #sademy-preloader {
 
   .sp-pc-hero-mascot {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     width: 100%;
     height: 100%;
     object-fit: contain;
     display: block;
-    transform-origin: 0 0;
+    transform-origin: 50% 50%;
   }
 
   .sp-pc-hero-arm-img,
-  .sp-pc-hero-body-img {
+  .sp-pc-hero-body-img,
+  .sp-pc-hero-head-webp {
     position: absolute;
     left: 16px;
     top: -24px;
@@ -2001,7 +2002,12 @@ body.sp-shell-active #sademy-preloader {
 
   .sp-pc-hero-body-img {
     z-index: 1;
-    transform-origin: 50% 55%;
+    transform-origin: 50% 62%;
+  }
+
+  .sp-pc-hero-head-webp {
+    z-index: 2;
+    transform-origin: 37.3% 32.3%;
   }
 
   .sp-pc-float-pro {
@@ -2763,45 +2769,92 @@ body.sp-shell-active #sademy-preloader {
   }
 }
 
+@keyframes spHeadWebpLife {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 6px) scale(0.98);
+  }
+
+  8% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1);
+  }
+
+  22% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1) rotate(-2deg);
+  }
+
+  42% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1) rotate(2deg);
+  }
+
+  64% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1) rotate(0deg);
+  }
+
+  74% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1);
+  }
+
+  89% {
+    opacity: 1;
+    transform: translate(31px, 90px) scale(1.26);
+  }
+
+  94% {
+    opacity: 0;
+    transform: translate(31px, 90px) scale(1.26);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(31px, 90px) scale(1.26);
+  }
+}
+
 @keyframes spHeadReveal {
   0% {
     opacity: 0;
-    transform: translate(29.5px, -20px) scale(0.735);
+    transform: scale(0.99);
   }
 
-  9% {
-    opacity: 1;
-    transform: translate(29.5px, -26px) scale(0.735);
+  89% {
+    opacity: 0;
+    transform: scale(0.99);
   }
 
-  70% {
+  94% {
     opacity: 1;
-    transform: translate(29.5px, -26px) scale(0.735);
+    transform: scale(1);
   }
 
   100% {
     opacity: 1;
-    transform: translate(0px, 0px) scale(1);
+    transform: scale(1);
   }
 }
 
 @keyframes spHeroBodyFade {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(6px) scale(0.98);
   }
 
-  9% {
+  8% {
     opacity: 1;
-    transform: translateY(0px);
+    transform: translateY(0px) scale(1);
   }
 
-  70% {
+  64% {
     opacity: 1;
-    transform: translateY(0px);
+    transform: translateY(0px) scale(1);
   }
 
-  92% {
+  78% {
     opacity: 0;
     transform: translateY(10px) scale(0.96);
   }
@@ -2815,52 +2868,47 @@ body.sp-shell-active #sademy-preloader {
 @keyframes spHeroArmWaveLife {
   0% {
     opacity: 0;
-    transform: rotate(2deg);
+    transform: rotate(0deg);
   }
 
-  9% {
+  8% {
     opacity: 1;
-    transform: rotate(2deg);
+    transform: rotate(0deg);
   }
 
-  20% {
+  19% {
     opacity: 1;
-    transform: rotate(13deg);
+    transform: rotate(11deg);
   }
 
-  31% {
+  30% {
     opacity: 1;
-    transform: rotate(2deg);
+    transform: rotate(-1deg);
   }
 
-  42% {
+  41% {
     opacity: 1;
-    transform: rotate(13deg);
+    transform: rotate(11deg);
   }
 
-  53% {
+  52% {
     opacity: 1;
-    transform: rotate(2deg);
+    transform: rotate(-1deg);
   }
 
   64% {
     opacity: 1;
-    transform: rotate(12deg);
+    transform: rotate(6deg);
   }
 
-  70% {
-    opacity: 1;
-    transform: rotate(3deg);
-  }
-
-  92% {
+  78% {
     opacity: 0;
-    transform: translateY(10px) scale(0.96) rotate(6deg);
+    transform: translateY(10px) scale(0.96) rotate(4deg);
   }
 
   100% {
     opacity: 0;
-    transform: translateY(10px) scale(0.96) rotate(6deg);
+    transform: translateY(10px) scale(0.96) rotate(4deg);
   }
 }
 
@@ -2876,7 +2924,11 @@ body.sp-shell-active #sademy-preloader {
 
 @media (prefers-reduced-motion: no-preference) {
   .sp-pc-hero-mascot {
-    animation: spHeadReveal 2.9s cubic-bezier(0.22, 1, 0.36, 1) 0.06s 1 both;
+    animation: spHeadReveal 3.1s cubic-bezier(0.22, 1, 0.36, 1) 0.06s 1 both;
+  }
+
+  .sp-pc-hero-head-webp {
+    animation: spHeadWebpLife 3.1s cubic-bezier(0.22, 1, 0.36, 1) 0.06s 1 both;
   }
 
   #sp-screen-home .sp-mascot-header {
@@ -2885,11 +2937,11 @@ body.sp-shell-active #sademy-preloader {
   }
 
   .sp-pc-hero-body-img {
-    animation: spHeroBodyFade 2.9s cubic-bezier(0.22, 0, 0, 1) 0.06s 1 both;
+    animation: spHeroBodyFade 3.1s cubic-bezier(0.22, 0, 0, 1) 0.06s 1 both;
   }
 
   .sp-pc-hero-arm-img {
-    animation: spHeroArmWaveLife 2.9s ease-in-out 0.06s 1 both;
+    animation: spHeroArmWaveLife 3.1s ease-in-out 0.06s 1 both;
   }
 }
 
@@ -2901,7 +2953,8 @@ body.sp-shell-active #sademy-preloader {
   }
 
   .sp-pc-hero-body-img,
-  .sp-pc-hero-arm-img {
+  .sp-pc-hero-arm-img,
+  .sp-pc-hero-head-webp {
     display: none;
   }
 }
