@@ -45,8 +45,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Estilos del Design System Sademy -->
-  <link rel="stylesheet" href="css/style.css?v=20261211_pro7">
-  <link rel="stylesheet" href="css/pixelperfect.css?v=20261211_pro7">
+  <link rel="stylesheet" href="css/style.css?v=20261212_greet1">
+  <link rel="stylesheet" href="css/pixelperfect.css?v=20261212_greet1">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
@@ -443,12 +443,16 @@
               <!-- Tarjeta Mascota Menta + Flotantes (PC 1) -->
               <div class="sp-pc-hero-visual sp-desktop-only">
                 <div class="sp-pc-hero-circle"></div>
-                <div class="sp-pc-hero-stage">
-                  <img src="assets/mascot-wave-arm.png" alt="" class="sp-pc-hero-arm-img" aria-hidden="true">
-                  <img src="assets/mascot-body.png" alt="" class="sp-pc-hero-body-img" aria-hidden="true">
-                  <img src="assets/mascot-head-webp.png" alt="" class="sp-pc-hero-head-webp" aria-hidden="true">
-                  <img src="assets/mascot-sademy.png" alt="Mascota de Sademy con gorra" class="sp-pc-hero-mascot">
+                <div class="sp-pc-hero-stage" id="sp-mascot-greet-stage" role="button" tabindex="0" aria-label="Mascota de Sademy saludando. Tocá para escuchar o repetir el saludo." onclick="SademyPP.replayMascotGreet(true)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();SademyPP.replayMascotGreet(true);}">
+                  <img src="assets/mascot-greet-start.png" alt="Mascota de Sademy saludando" class="sp-pc-hero-mascot sp-mascot-poster" id="sp-mascot-greet-poster">
+                  <canvas id="sp-mascot-greet-canvas" class="sp-pc-hero-canvas" width="512" height="512" aria-hidden="true"></canvas>
+                  <video id="sp-mascot-greet-video" class="sp-pc-hero-video" src="assets/mascot-greet.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
                 </div>
+
+                <button type="button" id="sp-mascot-audio-btn" class="sp-pc-greet-pill" onclick="SademyPP.toggleMascotGreetAudio(event)" aria-label="Activar sonido del saludo de Sademy">
+                  <svg id="sp-mascot-audio-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                  <span id="sp-mascot-audio-lbl">Escuchar</span>
+                </button>
 
                 <button type="button" class="sp-pc-float-pro" onclick="SademyPP.openPublicProProfile('pro-1')">
                   <div class="sp-av-circle" style="width:44px;height:44px;font-size:15px;">MR</div>
@@ -5612,7 +5616,7 @@
   <!-- Lógica y funcionalidades interactivas -->
   <script src="js/whatsapp.js?v=20261211_sademy"></script>
   <script src="js/app.js?v=20261211_sademy"></script>
-  <script src="js/pixelperfect.js?v=20261211_sademy"></script>
+  <script src="js/pixelperfect.js?v=20261212_greet1"></script>
 
 </body>
 </html>

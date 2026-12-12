@@ -457,6 +457,7 @@ window.SademyPP = (function () {
     syncDesktopHeader(screenId);
 
     if (screenId === 'home' && state.homeMode === 'urgente') renderUrgenteMap();
+    if (screenId !== 'home' || state.homeMode !== 'programado') pauseMascotGreetIfOffscreen();
     if (screenId === 'schedule') renderScheduleScreen();
     if (screenId === 'urgent-searching') renderUrgentSearchingScreen();
     if (screenId === 'urgent-tracking') renderTrackingScreen();
@@ -484,9 +485,11 @@ window.SademyPP = (function () {
     if (mode === 'programado') {
       if (paneProg) paneProg.style.display = 'block';
       if (paneUrg) paneUrg.style.display = 'none';
+      if (!mascotGreet.hasPlayedOnce) startInitialMascotGreet();
     } else {
       if (paneProg) paneProg.style.display = 'none';
       if (paneUrg) paneUrg.style.display = 'block';
+      pauseMascotGreetIfOffscreen();
       renderUrgenteMap();
     }
   }
@@ -1722,6 +1725,287 @@ window.SademyPP = (function () {
     }
   }
 
+  /* ========================================================================
+     MASCOTA HERO PC · VIDEO ALFA-MATTEADO (WEBGL + FALLBACK 2D + AUDIO)
+     ======================================================================== */
+  const mascotGreet = {
+    initialized: false,
+    hasPlayedOnce: false,
+    rafId: null,
+    gl: null,
+    glTex: null,
+    ctx2d: null,
+    offCanvas: null,
+    offCtx: null,
+    endPreloaded: false
+  };
+
+  const SVG_VOL_ON = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+  const SVG_VOL_OFF = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+  const SVG_REPLAY = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path>';
+
+  function updateMascotGreetPill(mode) {
+    const btn = document.getElementById('sp-mascot-audio-btn');
+    const ic = document.getElementById('sp-mascot-audio-ic');
+    const lbl = document.getElementById('sp-mascot-audio-lbl');
+    if (!btn || !ic || !lbl) return;
+
+    btn.classList.remove('is-playing-audio');
+    if (mode === 'playing-audio') {
+      btn.classList.add('is-playing-audio');
+      ic.innerHTML = SVG_VOL_OFF;
+      lbl.textContent = 'Silenciar';
+      btn.setAttribute('aria-label', 'Silenciar saludo de Sademy');
+    } else if (mode === 'playing-muted') {
+      ic.innerHTML = SVG_VOL_ON;
+      lbl.textContent = 'Escuchar';
+      btn.setAttribute('aria-label', 'Activar sonido del saludo de Sademy');
+    } else {
+      ic.innerHTML = SVG_REPLAY;
+      lbl.textContent = 'Repetir saludo';
+      btn.setAttribute('aria-label', 'Repetir saludo de Sademy con sonido');
+    }
+  }
+
+  function setupMascotRenderer(canvas) {
+    if (mascotGreet.gl || mascotGreet.ctx2d) return true;
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+    if (gl) {
+      const vsSrc = 'attribute vec2 a_pos; varying vec2 v_uv; void main(){ gl_Position=vec4(a_pos,0.0,1.0); v_uv=vec2((a_pos.x+1.0)*0.5, (1.0-a_pos.y)*0.5); }';
+      const fsSrc = [
+        'precision mediump float;',
+        'uniform sampler2D u_tex;',
+        'varying vec2 v_uv;',
+        'void main(){',
+        '  vec3 rgb = texture2D(u_tex, vec2(v_uv.x, v_uv.y * 0.5)).rgb;',
+        '  float a = texture2D(u_tex, vec2(v_uv.x, 0.5 + v_uv.y * 0.5)).r;',
+        '  a = smoothstep(0.03, 0.98, a);',
+        '  vec3 keyBg = vec3(0.7765, 0.9216, 0.8588);',
+        '  vec3 fg = a > 0.02 ? clamp((rgb - (1.0 - a) * keyBg) / a, 0.0, 1.0) : vec3(0.0);',
+        '  gl_FragColor = vec4(fg * a, a);',
+        '}'
+      ].join('\n');
+
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      };
+      const vs = compile(gl.VERTEX_SHADER, vsSrc);
+      const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (vs && fs) {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          gl.useProgram(prog);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 1, 1, -1, -1, 1, -1]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, 'a_pos');
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+          mascotGreet.gl = gl;
+          mascotGreet.glTex = tex;
+          return true;
+        }
+      }
+    }
+
+    // 2D Canvas fallback
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    const off = document.createElement('canvas');
+    off.width = 256;
+    off.height = 512;
+    mascotGreet.ctx2d = ctx;
+    mascotGreet.offCanvas = off;
+    mascotGreet.offCtx = off.getContext('2d', { willReadFrequently: true });
+    return true;
+  }
+
+  function drawMascotVideoFrame(video, canvas, stage) {
+    if (video.readyState < 2) return false;
+    if (mascotGreet.gl) {
+      const gl = mascotGreet.gl;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindTexture(gl.TEXTURE_2D, mascotGreet.glTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      stage.classList.add('is-canvas-active');
+      return true;
+    }
+    if (mascotGreet.ctx2d && mascotGreet.offCtx) {
+      const w = 256;
+      const h = 256;
+      mascotGreet.offCtx.drawImage(video, 0, 0, w, h * 2);
+      const topImg = mascotGreet.offCtx.getImageData(0, 0, w, h);
+      const botImg = mascotGreet.offCtx.getImageData(0, h, w, h);
+      const tData = topImg.data;
+      const bData = botImg.data;
+      for (let i = 0; i < tData.length; i += 4) {
+        tData[i + 3] = bData[i];
+      }
+      mascotGreet.ctx2d.putImageData(topImg, 0, 0);
+      stage.classList.add('is-canvas-active');
+      return true;
+    }
+    return false;
+  }
+
+  function stopMascotRenderLoop() {
+    if (mascotGreet.rafId) {
+      cancelAnimationFrame(mascotGreet.rafId);
+      mascotGreet.rafId = null;
+    }
+  }
+
+  function runMascotRenderLoop() {
+    stopMascotRenderLoop();
+    const video = document.getElementById('sp-mascot-greet-video');
+    const canvas = document.getElementById('sp-mascot-greet-canvas');
+    const stage = document.getElementById('sp-mascot-greet-stage');
+    if (!video || !canvas || !stage) return;
+
+    const tick = () => {
+      drawMascotVideoFrame(video, canvas, stage);
+      if (!video.paused && !video.ended) {
+        mascotGreet.rafId = requestAnimationFrame(tick);
+      } else {
+        mascotGreet.rafId = null;
+      }
+    };
+    mascotGreet.rafId = requestAnimationFrame(tick);
+  }
+
+  function settleMascotAtEnd() {
+    stopMascotRenderLoop();
+    const stage = document.getElementById('sp-mascot-greet-stage');
+    const poster = document.getElementById('sp-mascot-greet-poster');
+    const video = document.getElementById('sp-mascot-greet-video');
+    if (poster) {
+      poster.onload = () => {
+        if (stage && (!video || video.paused || video.ended)) {
+          stage.classList.remove('is-canvas-active');
+        }
+      };
+      poster.src = 'assets/mascot-greet-end.png';
+      poster.alt = 'Mascota de Sademy sonriendo';
+      if (poster.complete && stage) {
+        stage.classList.remove('is-canvas-active');
+      }
+    }
+    updateMascotGreetPill('ended');
+  }
+
+  function pauseMascotGreetIfOffscreen() {
+    const video = document.getElementById('sp-mascot-greet-video');
+    if (!video) return;
+    if (!video.paused) {
+      video.pause();
+      video.muted = true;
+      stopMascotRenderLoop();
+      updateMascotGreetPill('ended');
+    }
+  }
+
+  function initMascotGreetOnce() {
+    if (mascotGreet.initialized) return;
+    const video = document.getElementById('sp-mascot-greet-video');
+    const canvas = document.getElementById('sp-mascot-greet-canvas');
+    const stage = document.getElementById('sp-mascot-greet-stage');
+    if (!video || !canvas || !stage) return;
+
+    mascotGreet.initialized = true;
+    setupMascotRenderer(canvas);
+
+    // Preload final crisp medallion image so end transition is instant
+    const endPre = new Image();
+    endPre.onload = () => { mascotGreet.endPreloaded = true; };
+    endPre.src = 'assets/mascot-greet-end.png';
+
+    video.addEventListener('ended', settleMascotAtEnd);
+    video.addEventListener('playing', runMascotRenderLoop);
+  }
+
+  function startInitialMascotGreet() {
+    const stage = document.getElementById('sp-mascot-greet-stage');
+    const video = document.getElementById('sp-mascot-greet-video');
+    const poster = document.getElementById('sp-mascot-greet-poster');
+    if (!stage || !video || window.innerWidth < 768) return;
+
+    initMascotGreetOnce();
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      mascotGreet.hasPlayedOnce = true;
+      if (poster) poster.src = 'assets/mascot-greet-end.png';
+      updateMascotGreetPill('ended');
+      return;
+    }
+
+    mascotGreet.hasPlayedOnce = true;
+    video.muted = true;
+    video.currentTime = 0;
+    updateMascotGreetPill('playing-muted');
+    const p = video.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => updateMascotGreetPill('ended'));
+    }
+  }
+
+  function replayMascotGreet(withAudio) {
+    const video = document.getElementById('sp-mascot-greet-video');
+    const stage = document.getElementById('sp-mascot-greet-stage');
+    if (!video || !stage) return;
+    initMascotGreetOnce();
+
+    mascotGreet.hasPlayedOnce = true;
+    video.pause();
+    video.currentTime = 0;
+    video.muted = !withAudio;
+    updateMascotGreetPill(withAudio ? 'playing-audio' : 'playing-muted');
+    const p = video.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        video.muted = true;
+        updateMascotGreetPill('playing-muted');
+        video.play().catch(() => {});
+      });
+    }
+  }
+
+  function toggleMascotGreetAudio(ev) {
+    if (ev) ev.stopPropagation();
+    const video = document.getElementById('sp-mascot-greet-video');
+    if (!video) return;
+    initMascotGreetOnce();
+
+    if (!video.paused && !video.ended) {
+      if (video.muted) {
+        replayMascotGreet(true);
+      } else {
+        video.muted = true;
+        updateMascotGreetPill('playing-muted');
+      }
+    } else {
+      replayMascotGreet(true);
+    }
+  }
+
   function init() {
     document.body.classList.add('sp-shell-active');
     setHomeMode('programado');
@@ -1729,8 +2013,12 @@ window.SademyPP = (function () {
     renderCompletedStars();
     syncDesktopHeader('home');
     handleInitialHash();
+    startInitialMascotGreet();
     window.addEventListener('resize', () => {
       if (state.currentScreen === 'pro-public') renderPublicProTabsVisibility();
+      if (window.innerWidth >= 768 && state.currentScreen === 'home' && state.homeMode === 'programado' && !mascotGreet.hasPlayedOnce) {
+        startInitialMascotGreet();
+      }
     });
     if (window.SademyWhatsApp) {
       window.SademyWhatsApp.checkStatus();
@@ -1779,6 +2067,8 @@ window.SademyPP = (function () {
     setSearchQuery,
     renderCuentaScreen,
     testCuentaWhatsApp,
-    refreshMaps
+    refreshMaps,
+    replayMascotGreet,
+    toggleMascotGreetAudio
   };
 })();
