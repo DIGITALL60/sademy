@@ -1895,7 +1895,7 @@ window.SademyPP = (function () {
     video.addEventListener('playing', () => {
       runMascotRenderLoop();
       if (mascotGreet.safetyTimer) clearTimeout(mascotGreet.safetyTimer);
-      mascotGreet.safetyTimer = setTimeout(settleMascotAtEnd, 650);
+      mascotGreet.safetyTimer = setTimeout(settleMascotAtEnd, 1450);
     });
   }
 
@@ -1917,7 +1917,7 @@ window.SademyPP = (function () {
     if (card) card.classList.remove('is-greet-done');
     video.muted = true;
     video.currentTime = 0;
-    mascotGreet.safetyTimer = setTimeout(settleMascotAtEnd, 1100);
+    mascotGreet.safetyTimer = setTimeout(settleMascotAtEnd, 2000);
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch(settleMascotAtEnd);
