@@ -1726,7 +1726,7 @@ window.SademyPP = (function () {
   }
 
   /* ========================================================================
-     MASCOTA HERO PC · VIDEO ALFA-MATTEADO (WEBGL + FALLBACK 2D + AUDIO)
+     MASCOTA HERO PC · SALUDO SILENCIOSO (WEBGL + FALLBACK 2D) -> LOGO ORIGINAL
      ======================================================================== */
   const mascotGreet = {
     initialized: false,
@@ -1736,36 +1736,8 @@ window.SademyPP = (function () {
     glTex: null,
     ctx2d: null,
     offCanvas: null,
-    offCtx: null,
-    endPreloaded: false
+    offCtx: null
   };
-
-  const SVG_VOL_ON = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
-  const SVG_VOL_OFF = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
-  const SVG_REPLAY = '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path>';
-
-  function updateMascotGreetPill(mode) {
-    const btn = document.getElementById('sp-mascot-audio-btn');
-    const ic = document.getElementById('sp-mascot-audio-ic');
-    const lbl = document.getElementById('sp-mascot-audio-lbl');
-    if (!btn || !ic || !lbl) return;
-
-    btn.classList.remove('is-playing-audio');
-    if (mode === 'playing-audio') {
-      btn.classList.add('is-playing-audio');
-      ic.innerHTML = SVG_VOL_OFF;
-      lbl.textContent = 'Silenciar';
-      btn.setAttribute('aria-label', 'Silenciar saludo de Sademy');
-    } else if (mode === 'playing-muted') {
-      ic.innerHTML = SVG_VOL_ON;
-      lbl.textContent = 'Escuchar';
-      btn.setAttribute('aria-label', 'Activar sonido del saludo de Sademy');
-    } else {
-      ic.innerHTML = SVG_REPLAY;
-      lbl.textContent = 'Repetir saludo';
-      btn.setAttribute('aria-label', 'Repetir saludo de Sademy con sonido');
-    }
-  }
 
   function setupMascotRenderer(canvas) {
     if (mascotGreet.gl || mascotGreet.ctx2d) return true;
@@ -1894,33 +1866,16 @@ window.SademyPP = (function () {
 
   function settleMascotAtEnd() {
     stopMascotRenderLoop();
-    const stage = document.getElementById('sp-mascot-greet-stage');
-    const poster = document.getElementById('sp-mascot-greet-poster');
-    const video = document.getElementById('sp-mascot-greet-video');
-    if (poster) {
-      poster.onload = () => {
-        if (stage && (!video || video.paused || video.ended)) {
-          stage.classList.remove('is-canvas-active');
-        }
-      };
-      poster.src = 'assets/mascot-greet-end.png';
-      poster.alt = 'Mascota de Sademy sonriendo';
-      if (poster.complete && stage) {
-        stage.classList.remove('is-canvas-active');
-      }
-    }
-    updateMascotGreetPill('ended');
+    const card = document.getElementById('sp-pc-hero-visual');
+    if (card) card.classList.add('is-greet-done');
   }
 
   function pauseMascotGreetIfOffscreen() {
     const video = document.getElementById('sp-mascot-greet-video');
-    if (!video) return;
-    if (!video.paused) {
+    if (video && !video.paused) {
       video.pause();
-      video.muted = true;
-      stopMascotRenderLoop();
-      updateMascotGreetPill('ended');
     }
+    settleMascotAtEnd();
   }
 
   function initMascotGreetOnce() {
@@ -1932,12 +1887,6 @@ window.SademyPP = (function () {
 
     mascotGreet.initialized = true;
     setupMascotRenderer(canvas);
-
-    // Preload final crisp medallion image so end transition is instant
-    const endPre = new Image();
-    endPre.onload = () => { mascotGreet.endPreloaded = true; };
-    endPre.src = 'assets/mascot-greet-end.png';
-
     video.addEventListener('ended', settleMascotAtEnd);
     video.addEventListener('playing', runMascotRenderLoop);
   }
@@ -1945,64 +1894,42 @@ window.SademyPP = (function () {
   function startInitialMascotGreet() {
     const stage = document.getElementById('sp-mascot-greet-stage');
     const video = document.getElementById('sp-mascot-greet-video');
-    const poster = document.getElementById('sp-mascot-greet-poster');
+    const card = document.getElementById('sp-pc-hero-visual');
     if (!stage || !video || window.innerWidth < 768) return;
 
     initMascotGreetOnce();
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) {
       mascotGreet.hasPlayedOnce = true;
-      if (poster) poster.src = 'assets/mascot-greet-end.png';
-      updateMascotGreetPill('ended');
+      settleMascotAtEnd();
       return;
     }
 
     mascotGreet.hasPlayedOnce = true;
+    if (card) card.classList.remove('is-greet-done');
     video.muted = true;
     video.currentTime = 0;
-    updateMascotGreetPill('playing-muted');
     const p = video.play();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => updateMascotGreetPill('ended'));
+      p.catch(settleMascotAtEnd);
     }
   }
 
-  function replayMascotGreet(withAudio) {
+  function replayMascotGreet() {
     const video = document.getElementById('sp-mascot-greet-video');
     const stage = document.getElementById('sp-mascot-greet-stage');
+    const card = document.getElementById('sp-pc-hero-visual');
     if (!video || !stage) return;
     initMascotGreetOnce();
 
     mascotGreet.hasPlayedOnce = true;
+    if (card) card.classList.remove('is-greet-done');
     video.pause();
+    video.muted = true;
     video.currentTime = 0;
-    video.muted = !withAudio;
-    updateMascotGreetPill(withAudio ? 'playing-audio' : 'playing-muted');
     const p = video.play();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        video.muted = true;
-        updateMascotGreetPill('playing-muted');
-        video.play().catch(() => {});
-      });
-    }
-  }
-
-  function toggleMascotGreetAudio(ev) {
-    if (ev) ev.stopPropagation();
-    const video = document.getElementById('sp-mascot-greet-video');
-    if (!video) return;
-    initMascotGreetOnce();
-
-    if (!video.paused && !video.ended) {
-      if (video.muted) {
-        replayMascotGreet(true);
-      } else {
-        video.muted = true;
-        updateMascotGreetPill('playing-muted');
-      }
-    } else {
-      replayMascotGreet(true);
+      p.catch(settleMascotAtEnd);
     }
   }
 
@@ -2068,7 +1995,6 @@ window.SademyPP = (function () {
     renderCuentaScreen,
     testCuentaWhatsApp,
     refreshMaps,
-    replayMascotGreet,
-    toggleMascotGreetAudio
+    replayMascotGreet
   };
 })();

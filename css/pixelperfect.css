@@ -1972,11 +1972,6 @@ body.sp-shell-active #sademy-preloader {
     z-index: 2;
     cursor: pointer;
     user-select: none;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .sp-pc-hero-stage:hover {
-    transform: scale(1.018);
   }
 
   .sp-pc-hero-stage:focus-visible {
@@ -1985,7 +1980,7 @@ body.sp-shell-active #sademy-preloader {
     border-radius: 50%;
   }
 
-  .sp-pc-hero-mascot,
+  .sp-pc-hero-poster,
   .sp-pc-hero-canvas {
     position: absolute;
     inset: 0;
@@ -1996,23 +1991,52 @@ body.sp-shell-active #sademy-preloader {
     pointer-events: none;
   }
 
-  .sp-pc-hero-mascot {
+  .sp-pc-hero-poster {
     z-index: 1;
-    transition: opacity 0.2s ease;
+    transition: opacity 0.22s ease;
   }
 
   .sp-pc-hero-canvas {
     z-index: 2;
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transform: scale(1);
+    transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sp-pc-hero-mascot {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    z-index: 3;
+    width: 300px;
+    height: 330px;
+    max-width: 82%;
+    max-height: 86%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sp-pc-hero-stage.is-canvas-active .sp-pc-hero-canvas {
     opacity: 1;
   }
 
-  .sp-pc-hero-stage.is-canvas-active .sp-pc-hero-mascot {
+  .sp-pc-hero-stage.is-canvas-active .sp-pc-hero-poster {
     opacity: 0;
+  }
+
+  .sp-pc-hero-visual.is-greet-done .sp-pc-hero-poster,
+  .sp-pc-hero-visual.is-greet-done .sp-pc-hero-canvas {
+    opacity: 0 !important;
+    transform: scale(0.95);
+  }
+
+  .sp-pc-hero-visual.is-greet-done .sp-pc-hero-mascot {
+    opacity: 1;
+    transform: scale(1);
   }
 
   .sp-pc-hero-video {
@@ -2021,49 +2045,6 @@ body.sp-shell-active #sademy-preloader {
     height: 1px;
     opacity: 0.001;
     pointer-events: none;
-  }
-
-  .sp-pc-greet-pill {
-    position: absolute;
-    z-index: 4;
-    right: 22px;
-    top: 30px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 13px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid var(--sp-border);
-    color: var(--sp-ink);
-    font-size: 12.5px;
-    font-weight: 700;
-    box-shadow: 0 10px 24px -16px rgba(19, 27, 34, 0.45);
-    transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-  }
-
-  .sp-pc-greet-pill:hover {
-    background: var(--sp-white);
-    border-color: var(--sp-green);
-    color: var(--sp-green);
-    transform: translateY(-1px);
-  }
-
-  .sp-pc-greet-pill:active {
-    transform: scale(0.96);
-  }
-
-  .sp-pc-greet-pill.is-playing-audio {
-    background: var(--sp-green);
-    border-color: var(--sp-green);
-    color: var(--sp-white);
-  }
-
-  .sp-pc-greet-pill.is-playing-audio:hover {
-    background: var(--sp-green-hover);
-    color: var(--sp-white);
   }
 
   .sp-pc-float-pro {
@@ -2082,6 +2063,10 @@ body.sp-shell-active #sademy-preloader {
     cursor: pointer;
     border-width: 1px;
     text-align: left;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .sp-pc-float-custody {
@@ -2094,6 +2079,17 @@ body.sp-shell-active #sademy-preloader {
     border-radius: 20px;
     padding: 14px 18px;
     max-width: 230px;
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.42s ease 0.08s, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  }
+
+  .sp-pc-hero-visual.is-greet-done .sp-pc-float-pro,
+  .sp-pc-hero-visual.is-greet-done .sp-pc-float-custody {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
   }
 
   /* PC 1 Sections */
