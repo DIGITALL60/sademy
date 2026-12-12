@@ -1736,7 +1736,8 @@ window.SademyPP = (function () {
     glTex: null,
     ctx2d: null,
     offCanvas: null,
-    offCtx: null
+    offCtx: null,
+    safetyTimer: null
   };
 
   function setupMascotRenderer(canvas) {
@@ -1866,15 +1867,17 @@ window.SademyPP = (function () {
 
   function settleMascotAtEnd() {
     stopMascotRenderLoop();
+    if (mascotGreet.safetyTimer) {
+      clearTimeout(mascotGreet.safetyTimer);
+      mascotGreet.safetyTimer = null;
+    }
+    const video = document.getElementById('sp-mascot-greet-video');
+    if (video && !video.paused) video.pause();
     const card = document.getElementById('sp-pc-hero-visual');
     if (card) card.classList.add('is-greet-done');
   }
 
   function pauseMascotGreetIfOffscreen() {
-    const video = document.getElementById('sp-mascot-greet-video');
-    if (video && !video.paused) {
-      video.pause();
-    }
     settleMascotAtEnd();
   }
 
@@ -1888,7 +1891,12 @@ window.SademyPP = (function () {
     mascotGreet.initialized = true;
     setupMascotRenderer(canvas);
     video.addEventListener('ended', settleMascotAtEnd);
-    video.addEventListener('playing', runMascotRenderLoop);
+    video.addEventListener('error', settleMascotAtEnd);
+    video.addEventListener('playing', () => {
+      runMascotRenderLoop();
+      if (mascotGreet.safetyTimer) clearTimeout(mascotGreet.safetyTimer);
+      mascotGreet.safetyTimer = setTimeout(settleMascotAtEnd, 650);
+    });
   }
 
   function startInitialMascotGreet() {
@@ -1909,6 +1917,7 @@ window.SademyPP = (function () {
     if (card) card.classList.remove('is-greet-done');
     video.muted = true;
     video.currentTime = 0;
+    mascotGreet.safetyTimer = setTimeout(settleMascotAtEnd, 1100);
     const p = video.play();
     if (p && typeof p.catch === 'function') {
       p.catch(settleMascotAtEnd);
