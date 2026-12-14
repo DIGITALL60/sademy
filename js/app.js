@@ -1330,7 +1330,7 @@ function updateNavAuthState() {
     if (loginBtn) loginBtn.style.display = 'inline-flex';
     if (registerBtn) registerBtn.style.display = 'inline-flex';
     if (googleNavBtn) googleNavBtn.style.display = 'none';
-    if (proBtn) proBtn.style.display = 'inline-flex';
+    if (proBtn) proBtn.style.display = 'none';
     if (dropdownWrapper) dropdownWrapper.style.display = 'none';
     if (ribbon) ribbon.style.display = 'none';
 
@@ -1342,6 +1342,14 @@ function updateNavAuthState() {
 
   // Reflejar la vista del rol activo
   applyRoleView(currentR);
+  if (window.SademyPP) {
+    if (typeof window.SademyPP.syncDesktopHeader === 'function') {
+      window.SademyPP.syncDesktopHeader(window.SademyPP.state?.currentScreen || 'home');
+    }
+    if (typeof window.SademyPP.renderCuentaScreen === 'function') {
+      window.SademyPP.renderCuentaScreen();
+    }
+  }
 }
 
 function openAccountModal() {
@@ -1364,8 +1372,10 @@ function closeAccountModal() {
    PORTAL DEDICADO SADEMY PRO (DASHBOARD SIN SCROLL)
    ========================================================================== */
 function openProDashboardModal(initialTab = 'crm', initialCrmSubTab = 'balance') {
-  if (appState.currentRole !== 'pro' && appState.currentRole !== 'admin') {
-    switchProfile('pro');
+  if (!appState.currentUser || (appState.currentRole !== 'pro' && appState.currentRole !== 'admin')) {
+    openAuthModal('login');
+    showToast('Acceso Profesional', 'Iniciá sesión con una cuenta profesional para acceder a tu panel.');
+    return;
   }
 
   triggerHapticFeedback();
@@ -1456,9 +1466,7 @@ function switchProfile(roleKey) {
   triggerHapticFeedback();
 
   if (roleKey === 'admin') {
-    const isAuthAdmin = appState.currentUser &&
-      appState.currentRole === 'admin' &&
-      (appState.currentUser.email === 'sademyapp@gmail.com' || appState.currentUser.email === 'admin@sademy.com.ar');
+    const isAuthAdmin = appState.currentUser && appState.currentRole === 'admin' && Boolean(appState.authToken);
     if (isAuthAdmin) {
       closeUserDropdown();
       closeAccountModal();
@@ -1473,19 +1481,20 @@ function switchProfile(roleKey) {
     return;
   }
 
+  if (roleKey === 'pro' && (!appState.currentUser || (appState.currentRole !== 'pro' && appState.currentRole !== 'admin'))) {
+    playPop();
+    closeUserDropdown();
+    closeAccountModal();
+    openAuthModal('login');
+    showToast('Acceso Profesional', 'Iniciá sesión con tu cuenta profesional para ingresar.');
+    return;
+  }
+
   playSuccessChime();
   closeUserDropdown();
   closeAccountModal();
 
   switchApartado(roleKey);
-
-  if (roleKey === 'pro') {
-    showToast('Modo Profesional Pro Activo', 'Bienvenido Marcos. Tu Workspace de Oportunidades y CRM está listo.');
-  } else if (roleKey === 'client') {
-    showToast('Modo Cliente Activo', 'Bienvenido Carlos. Accediendo a tus pedidos activos y presupuestos.');
-  } else {
-    showToast('Modo Visitante Activo', 'Explorando el marketplace público.');
-  }
 }
 
 function toggleUserDropdown() {
@@ -1575,9 +1584,14 @@ function logoutUser() {
 
   appState.currentUser = null;
   appState.currentRole = 'guest';
+  appState.authToken = null;
   saveAppState();
 
   switchApartado('guest');
+  if (typeof syncPlanEverywhere === 'function') syncPlanEverywhere();
+  if (window.SademyPP) {
+    window.SademyPP.switchBottomNav('inicio');
+  }
   showToast('Sesión cerrada', 'Has cerrado tu sesión de forma segura.');
 }
 

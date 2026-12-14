@@ -444,16 +444,33 @@ window.SademyPP = (function () {
     if (headTracking) headTracking.style.display = screenId === 'urgent-tracking' ? 'flex' : 'none';
     if (headCompleted) headCompleted.style.display = screenId === 'completed' ? 'flex' : 'none';
 
+    const ordersBtn = document.getElementById('sp-pc-orders-btn');
+    const proBtn = document.getElementById('sp-pc-pro-btn');
+    const adminBtn = document.getElementById('sp-pc-admin-btn');
     const loginBtn = document.getElementById('sp-pc-login-btn');
     const regBtn = document.getElementById('sp-pc-register-btn');
-    const hasUser = typeof appState !== 'undefined' && appState.currentUser;
+    const currentUser = typeof appState !== 'undefined' ? appState.currentUser : null;
+    const role = typeof appState !== 'undefined' ? appState.currentRole : 'guest';
+    const hasUser = Boolean(currentUser);
+    const isPro = hasUser && (role === 'pro' || role === 'admin');
+    const isAdmin = hasUser && role === 'admin' && Boolean(appState.authToken);
+
+    if (ordersBtn) ordersBtn.style.display = hasUser && !isContextualFlow ? 'inline-flex' : 'none';
+    if (proBtn) proBtn.style.display = isPro && !isContextualFlow ? 'inline-flex' : 'none';
+    if (adminBtn) adminBtn.style.display = isAdmin && !isContextualFlow ? 'inline-flex' : 'none';
+
     if (loginBtn) {
-      loginBtn.textContent = hasUser ? appState.currentUser.name : 'Iniciar sesión';
+      loginBtn.textContent = hasUser ? currentUser.name : 'Iniciar sesión';
       loginBtn.onclick = hasUser ? () => switchBottomNav('cuenta') : () => openAuthModal('login');
     }
     if (regBtn) {
-      regBtn.textContent = hasUser ? 'Mi cuenta' : 'Registrarme';
-      regBtn.onclick = hasUser ? () => switchBottomNav('cuenta') : () => openAuthModal('register');
+      if (hasUser) {
+        regBtn.textContent = 'Mi cuenta';
+        regBtn.onclick = () => switchBottomNav('cuenta');
+      } else {
+        regBtn.textContent = 'Registrarme';
+        regBtn.onclick = () => openAuthModal('register');
+      }
     }
   }
 
@@ -1404,8 +1421,37 @@ window.SademyPP = (function () {
   }
 
   function openProPanel(initialTab) {
+    const user = typeof appState !== 'undefined' ? appState.currentUser : null;
+    const role = typeof appState !== 'undefined' ? appState.currentRole : 'guest';
+    if (!user) {
+      if (typeof showToast === 'function') {
+        showToast('Acceso Profesional', 'Iniciá sesión con tu cuenta profesional para entrar a tu panel.');
+      }
+      if (typeof openAuthModal === 'function') openAuthModal('login');
+      return;
+    }
+    if (role !== 'pro' && role !== 'admin') {
+      if (typeof showToast === 'function') {
+        showToast('Cuenta de Cliente', 'El panel profesional es exclusivo para prestadores verificados. Podés registrarte gratis en "Ofrezco Servicios".');
+      }
+      if (typeof openAuthModal === 'function') {
+        openAuthModal('register');
+        if (typeof switchRegisterRole === 'function') switchRegisterRole('pro');
+      }
+      return;
+    }
     state.proPanel.activeTab = initialTab || 'resumen';
     goScreen('pro-panel');
+  }
+
+  function openOwnPublicProProfile() {
+    const user = typeof appState !== 'undefined' ? appState.currentUser : null;
+    const list = typeof PROFESSIONALS_DATA !== 'undefined' ? PROFESSIONALS_DATA : [];
+    const match = user && list.find(p =>
+      (p.email && user.email && p.email.toLowerCase() === user.email.toLowerCase()) ||
+      (user.name && p.name && p.name.toLowerCase() === user.name.toLowerCase())
+    );
+    openPublicProProfile(match ? match.id : 'pro-1');
   }
 
   function switchProTab(tab) {
@@ -1935,6 +1981,49 @@ window.SademyPP = (function () {
   function renderProPanel() {
     const p = state.proPanel;
     const plan = getActiveProPlanData();
+    const user = typeof appState !== 'undefined' ? appState.currentUser : null;
+    if (user) {
+      if (user.name) p.profileName = user.name;
+      if (user.trade) p.profileTrade = user.trade;
+      if (user.zone) p.profileZone = user.zone;
+    }
+    const firstName = String(p.profileName || 'Profesional').split(' ')[0];
+    const helloEl = document.getElementById('sp-pro-hello-title');
+    if (helloEl) helloEl.textContent = `Hola, ${firstName}`;
+    const zoneSub = document.getElementById('sp-pro-resumen-zone');
+    if (zoneSub) zoneSub.textContent = `Panel del profesional · ${p.profileZone || 'Villa María'}`;
+    const mobName = document.getElementById('sp-pro-mob-name');
+    const mobSub = document.getElementById('sp-pro-mob-sub');
+    const mobAv = document.getElementById('sp-pro-mob-avatar');
+    const deskAv = document.getElementById('sp-pro-desk-avatar');
+    const ini = getInitials(p.profileName || 'PR');
+    if (mobName) mobName.textContent = p.profileName || 'Profesional';
+    if (mobSub) mobSub.textContent = `${p.profileTrade || 'Oficio'} · ${p.profileZone || 'Villa María'}`;
+    if (mobAv) mobAv.textContent = ini;
+    if (deskAv) deskAv.textContent = ini;
+    const inName = document.getElementById('sp-pro-input-name');
+    const inTrade = document.getElementById('sp-pro-input-trade');
+    const inZone = document.getElementById('sp-pro-input-zone');
+    if (inName && user && user.name) inName.value = user.name;
+    if (inTrade && user && user.trade) inTrade.value = user.trade;
+    if (inZone && user && user.zone) inZone.value = user.zone;
+
+    const resOrdersEl = document.getElementById('sp-pro-resumen-orders-list');
+    if (resOrdersEl) {
+      const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders.slice(0, 3) : [];
+      resOrdersEl.innerHTML = orders.length === 0
+        ? '<div style="font-size:13px;color:#5B6670;">No hay solicitudes abiertas todavía.</div>'
+        : orders.map((o, idx) => `
+          <div class="sp-pro-row ${idx === 0 ? 'first' : ''}">
+            <div style="width:46px;height:46px;border-radius:14px;background:#DDF3EA;display:flex;align-items:center;justify-content:center;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12795A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;font-size:15.5px;">${o.title}</div>
+              <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">${o.address || 'Villa María'} · ${o.status || 'Abierto'}</div>
+            </div>
+            <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProQuoteModal('${o.id}', '${String(o.title || '').replace(/'/g, '')}')">Presupuestar</button>
+          </div>
+        `).join('');
+    }
     const usedQuotes = typeof appState !== 'undefined' && appState.currentUser && typeof appState.currentUser.proQuotesUsedThisMonth === 'number'
       ? appState.currentUser.proQuotesUsedThisMonth
       : (typeof appState !== 'undefined' ? (Number(appState.proQuotesUsedThisMonth) || 0) : 0);
@@ -2284,11 +2373,41 @@ window.SademyPP = (function () {
     if (phoneInput && !phoneInput.value) {
       phoneInput.value = localStorage.getItem('sademy_user_wa_phone') || '';
     }
+    const u = typeof appState !== 'undefined' ? appState.currentUser : null;
+    const role = typeof appState !== 'undefined' ? appState.currentRole : 'guest';
+    const isLoggedIn = Boolean(u);
+    const isPro = isLoggedIn && (role === 'pro' || role === 'admin');
+    const isAdmin = isLoggedIn && role === 'admin' && Boolean(appState.authToken);
+
     const userSummary = document.getElementById('sp-cuenta-user-summary');
     if (userSummary) {
-      const u = typeof appState !== 'undefined' ? appState.currentUser : null;
-      userSummary.textContent = u ? `Sesión activa: ${u.name} (${u.email})` : 'Ingresá como cliente o registrate como profesional';
+      userSummary.textContent = u ? `Sesión activa: ${u.name} · ${u.roleTag || (isPro ? 'Profesional' : 'Cliente')} (${u.email})` : 'Ingresá con tu cuenta o registrate como cliente o profesional';
     }
+    const guestActs = document.getElementById('sp-cuenta-guest-actions');
+    const authActs = document.getElementById('sp-cuenta-auth-actions');
+    if (guestActs) guestActs.style.display = isLoggedIn ? 'none' : 'grid';
+    if (authActs) authActs.style.display = isLoggedIn ? 'flex' : 'none';
+
+    const mobAction = document.getElementById('sp-cuenta-mob-action-btn');
+    if (mobAction) {
+      if (isPro) {
+        mobAction.style.display = 'inline-flex';
+        mobAction.textContent = 'Panel Pro';
+        mobAction.onclick = () => openProPanel('resumen');
+      } else if (isLoggedIn) {
+        mobAction.style.display = 'inline-flex';
+        mobAction.textContent = 'Salir';
+        mobAction.onclick = () => typeof logoutUser === 'function' && logoutUser();
+      } else {
+        mobAction.style.display = 'none';
+      }
+    }
+
+    const proCard = document.getElementById('sp-cuenta-pro-card');
+    if (proCard) proCard.style.display = isPro ? 'block' : 'none';
+    const adminCard = document.getElementById('sp-cuenta-admin-card');
+    if (adminCard) adminCard.style.display = isAdmin ? 'block' : 'none';
+
     const ordersList = document.getElementById('sp-cuenta-orders-list');
     if (ordersList) {
       const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders.slice(0, 3) : [];
@@ -2298,7 +2417,7 @@ window.SademyPP = (function () {
           <div style="background:#FAF7EA;border:1px solid #E6DFC4;border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div style="min-width:0;">
               <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${o.title}</div>
-              <div style="font-size:11.5px;color:#5B6670;">${o.status || 'Activo'}${o.escrowCode ? ' · PIN ' + o.escrowCode : ''}</div>
+              <div style="font-size:11.5px;color:#5B6670;">${o.status || 'Activo'}${o.escrowCode ? ' · Custodia ' + o.escrowCode : ''}</div>
             </div>
             <button type="button" class="sp-sec-link" style="flex-shrink:0;" onclick="openMyOrdersModal('activos')">Ver</button>
           </div>
@@ -2317,16 +2436,6 @@ window.SademyPP = (function () {
     if (waOpt && typeof savedConsent.whatsappAlertsOptIn === 'boolean') waOpt.checked = savedConsent.whatsappAlertsOptIn;
     if (mktOpt && typeof savedConsent.marketingOptIn === 'boolean') mktOpt.checked = savedConsent.marketingOptIn;
     if (ckSel && savedConsent.cookiePreference) ckSel.value = savedConsent.cookiePreference;
-
-    const waBadge = document.getElementById('sp-cuenta-wa-status');
-    if (waBadge && window.SademyWhatsApp) {
-      const st = window.SademyWhatsApp.state.status || await window.SademyWhatsApp.checkStatus();
-      if (st && st.connected) {
-        waBadge.textContent = `WhatsApp Cloud API Activa · ${st.displayPhoneNumber}`;
-      } else {
-        waBadge.textContent = 'WhatsApp API pendiente de verificación';
-      }
-    }
   }
 
   async function testCuentaWhatsApp() {
@@ -2626,6 +2735,7 @@ window.SademyPP = (function () {
     bookPublicPro,
     shareProProfile,
     openProPanel,
+    openOwnPublicProProfile,
     switchProTab,
     renderProPanel,
     renderHomeNearbyPros,
@@ -2644,6 +2754,7 @@ window.SademyPP = (function () {
     toggleMobProEdit,
     setSearchFilter,
     setSearchQuery,
+    syncDesktopHeader,
     renderCuentaScreen,
     testCuentaWhatsApp,
     refreshMaps
