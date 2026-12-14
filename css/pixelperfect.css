@@ -2833,3 +2833,245 @@ body.sp-shell-active #sademy-preloader {
     animation: spMascotFadeIn 250ms ease-out 1 both;
   }
 }
+
+
+/* ==========================================================================
+   INSIGNIAS POR PLAN, PANEL PRO MULTI-PESTAÑA, SUSCRIPCIÓN Y MÓDULO LEGAL
+   ========================================================================== */
+.sp-badge-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+  color: #78350F;
+  border: 1px solid #F59E0B;
+  border-radius: 8px;
+  padding: 3px 8px;
+  letter-spacing: 0.02em;
+}
+
+.sp-badge-platinum {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #131B22;
+  color: #F5A524;
+  border: 1px solid #131B22;
+  border-radius: 8px;
+  padding: 3px 8px;
+  letter-spacing: 0.02em;
+}
+
+.sp-mobile-legal-footer {
+  margin-top: 18px;
+  padding: 14px 4px 8px;
+  border-top: 1px solid var(--sp-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sp-muted);
+}
+
+.sp-mobile-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.sp-mobile-legal-links a,
+.sp-pc-footer a {
+  color: var(--sp-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+
+/* Barra rápida de sub-pestañas móvil del Panel Pro */
+.sp-pro-mob-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scrollbar-width: none;
+}
+
+.sp-pro-mob-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sp-pro-mob-tab-pill {
+  flex: 0 0 auto;
+  border: 1.5px solid var(--sp-border);
+  background: var(--sp-white);
+  color: var(--sp-ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sp-pro-mob-tab-pill.on {
+  background: var(--sp-ink);
+  color: var(--sp-white);
+  border-color: var(--sp-ink);
+}
+
+/* Sub-grid de tarjetas de planes en #sp-pro-view-suscripcion */
+.sp-sub-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.sp-sub-card {
+  position: relative;
+  background: var(--sp-white);
+  border: 1.5px solid var(--sp-border);
+  border-radius: 24px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sp-sub-card.is-popular {
+  border-color: #12795A;
+  box-shadow: 0 12px 28px rgba(18, 121, 90, 0.12);
+}
+
+.sp-sub-card.is-current {
+  border-color: #131B22;
+  box-shadow: 0 0 0 2px #131B22;
+}
+
+.sp-sub-ribbon {
+  position: absolute;
+  top: -11px;
+  right: 18px;
+  background: #F5A524;
+  color: #131B22;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #131B22;
+}
+
+.sp-sub-feat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sp-sub-feat-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.sp-sub-feat-list li.is-locked {
+  color: var(--sp-muted);
+  opacity: 0.72;
+}
+
+/* Módulos internos Pro: Equipo Cuadrilla / Licitaciones / ARCO */
+.sp-team-member-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: #FAF7EA;
+  border: 1px solid #EFE9D3;
+  border-radius: 16px;
+}
+
+.sp-lock-banner {
+  background: #FFF9EB;
+  border: 1.5px dashed #F5A524;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Modal Legal (Privacidad, Términos, Garantía) */
+.sp-legal-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 24px;
+  background: #FAF7EA;
+  border-bottom: 1px solid #EFE9D3;
+}
+
+.sp-legal-tab-btn {
+  border: 1.5px solid #DDD6BE;
+  background: #FFFFFF;
+  color: #131B22;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-legal-tab-btn.active {
+  background: #12795A;
+  color: #FFFFFF;
+  border-color: #12795A;
+}
+
+.sp-legal-section {
+  background: #FFFFFF;
+  border: 1px solid #E5DFCA;
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.sp-legal-section h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #131B22;
+}
+
+.sp-legal-section p,
+.sp-legal-section li {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3F4A54;
+}
+
+@media (min-width: 960px) {
+  .sp-pro-mob-tabs {
+    display: none;
+  }
+
+  .sp-sub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

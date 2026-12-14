@@ -5,6 +5,104 @@
  */
 
 // ============================================================================
+// 0. DEFINICIÓN MAESTRA DE PLANES SADEMY PRO Y REGLAS POR PLAN
+// ============================================================================
+const SADEMY_PLANS = {
+  basic: {
+    id: 'basic',
+    name: 'Plan Inicial',
+    badgeLabel: 'Verificado',
+    badgeClass: 'sp-badge-mint',
+    monthlyPrice: 0,
+    annualMonthlyPrice: 0,
+    annualTotalPrice: 0,
+    commissionPercent: 15,
+    commissionRate: 0.15,
+    maxQuotesPerMonth: 3,
+    payoutSlaHours: 48,
+    payoutSlaLabel: '48 hs hábiles',
+    searchBoostRank: 1,
+    hasGoldBadge: false,
+    priorityWhatsApp: false,
+    toolInsuranceArs: 0,
+    toolInsuranceLabel: 'Sin seguro de herramientas incluido',
+    teamLimit: 1,
+    arcaInvoicing: false,
+    b2bTenders: false,
+    vipSupport: false
+  },
+  gold: {
+    id: 'gold',
+    name: 'PRO Destacado',
+    badgeLabel: 'PRO Destacado',
+    badgeClass: 'sp-badge-gold',
+    monthlyPrice: 14500,
+    annualMonthlyPrice: 11600,
+    annualTotalPrice: 139200,
+    commissionPercent: 8,
+    commissionRate: 0.08,
+    maxQuotesPerMonth: null,
+    payoutSlaHours: 2,
+    payoutSlaLabel: '2 hs hábiles (prioritario)',
+    searchBoostRank: 2,
+    hasGoldBadge: true,
+    priorityWhatsApp: true,
+    toolInsuranceArs: 200000,
+    toolInsuranceLabel: 'Seguro herramientas hasta $200.000',
+    teamLimit: 1,
+    arcaInvoicing: false,
+    b2bTenders: false,
+    vipSupport: false
+  },
+  platinum: {
+    id: 'platinum',
+    name: 'Cuadrilla & Empresas',
+    badgeLabel: 'Cuadrilla & Empresas',
+    badgeClass: 'sp-badge-platinum',
+    monthlyPrice: 28900,
+    annualMonthlyPrice: 23120,
+    annualTotalPrice: 277440,
+    commissionPercent: 5,
+    commissionRate: 0.05,
+    maxQuotesPerMonth: null,
+    payoutSlaHours: 2,
+    payoutSlaLabel: 'Inmediata (< 2 hs)',
+    searchBoostRank: 3,
+    hasGoldBadge: true,
+    priorityWhatsApp: true,
+    toolInsuranceArs: 500000,
+    toolInsuranceLabel: 'Caución + ART ampliada ($500.000)',
+    teamLimit: 5,
+    arcaInvoicing: true,
+    b2bTenders: true,
+    vipSupport: true
+  }
+};
+window.SADEMY_PLANS = SADEMY_PLANS;
+
+function getPlanConfig(planId) {
+  const key = String(planId || 'basic').toLowerCase();
+  return SADEMY_PLANS[key] || SADEMY_PLANS.basic;
+}
+
+function getActiveUserPlan(userObj) {
+  const u = userObj || (typeof appState !== 'undefined' ? appState.currentUser : null);
+  const planId = (u && u.proPlan) || (typeof appState !== 'undefined' && appState.proPlan) || 'gold';
+  return getPlanConfig(planId);
+}
+
+function getActiveCommissionRate(proNameOrId) {
+  if (proNameOrId && Array.isArray(PROFESSIONALS_DATA)) {
+    const pro = PROFESSIONALS_DATA.find(p => p.id === proNameOrId || p.name === proNameOrId);
+    if (pro && pro.proPlan) return getPlanConfig(pro.proPlan).commissionRate;
+  }
+  return getActiveUserPlan().commissionRate;
+}
+window.getPlanConfig = getPlanConfig;
+window.getActiveUserPlan = getActiveUserPlan;
+window.getActiveCommissionRate = getActiveCommissionRate;
+
+// ============================================================================
 // 1. BASE DE DATOS MAESTRA DE PROFESIONALES VERIFICADOS
 // ============================================================================
 const PROFESSIONALS_DATA = [
@@ -1592,13 +1690,14 @@ async function submitAdminLogin() {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password, requireAdmin: true })
     });
     const data = await res.json();
-    if (res.ok && data.success && data.user.role === 'admin') {
+    if (res.ok && data.success && data.user && data.user.role === 'admin') {
       playSuccessChime();
       appState.currentUser = data.user;
       appState.currentRole = 'admin';
+      appState.authToken = data.token || null;
       saveAppState();
       closeAdminLoginModal();
       updateNavAuthState();
@@ -1613,18 +1712,7 @@ async function submitAdminLogin() {
       return;
     }
   } catch (e) {
-    if ((email === 'sademyapp@gmail.com' && password === 'Sadmy203024..') || (email === 'admin@sademy.com.ar' && password === 'admin123')) {
-      playSuccessChime();
-      appState.currentUser = Object.assign({}, PROFILES.admin);
-      appState.currentRole = 'admin';
-      saveAppState();
-      closeAdminLoginModal();
-      updateNavAuthState();
-      showToast('Acceso Sademy HQ Autorizado', 'Consola administrativa habilitada para directivos.');
-      setTimeout(() => openAdminBackofficeModal(window._pendingAdminTab || 'finanzas'), 300);
-      return;
-    }
-    showToast('Acceso Denegado', 'Credenciales administrativas inválidas.');
+    showToast('Servidor requerido', 'La autenticación administrativa HQ requiere conexión con el servidor Sademy.');
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -1638,7 +1726,7 @@ function quickFillLogin(roleKey) {
   playPop();
   if (roleKey === 'admin') {
     closeAuthModal();
-    showToast('Autenticación Corporativa Sademy', 'El acceso administrativo HQ requiere contraseña de seguridad.');
+    showToast('Autenticación Corporativa Sademy', 'El acceso administrativo HQ requiere validación en el servidor.');
     openAdminLoginModal();
     return;
   }
@@ -1673,23 +1761,6 @@ async function submitUserLogin() {
     btn.textContent = 'Verificando cuenta...';
   }
 
-  // Atajo directo si se ingresan credenciales corporativas en login general
-  if ((email === 'sademyapp@gmail.com' && password === 'Sadmy203024..') || (email === 'admin@sademy.com.ar' && password === 'admin123')) {
-    playSuccessChime();
-    appState.currentUser = Object.assign({}, PROFILES.admin);
-    appState.currentRole = 'admin';
-    saveAppState();
-    closeAuthModal();
-    updateNavAuthState();
-    showToast('¡Bienvenido Sademy HQ!', 'Acceso concedido a la consola directiva.');
-    setTimeout(() => openAdminBackofficeModal(), 300);
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = 'Ingresar a mi cuenta';
-    }
-    return;
-  }
-
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
@@ -1701,34 +1772,37 @@ async function submitUserLogin() {
       playSuccessChime();
       appState.currentUser = data.user;
       appState.currentRole = data.user.role;
+      appState.authToken = data.token || null;
       saveAppState();
       closeAuthModal();
       updateNavAuthState();
+      syncPlanEverywhere();
       showToast(`¡Hola, ${data.user.name}!`, 'Sesión iniciada correctamente.');
-      if (data.user.role === 'pro') {
-        setTimeout(() => openProDashboardModal('oportunidades'), 300);
+      if (data.user.role === 'admin') {
+        setTimeout(() => openAdminBackofficeModal(), 300);
+      } else if (data.user.role === 'pro' && window.SademyPP) {
+        setTimeout(() => window.SademyPP.openProPanel('resumen'), 250);
       }
       return;
     } else {
       showToast('No se pudo ingresar', data.error || 'Correo o contraseña incorrectos.');
     }
   } catch (err) {
-    const matchedProfile = Object.values(PROFILES).find(p => p.email.toLowerCase() === email.toLowerCase()) || {
-      id: 'usr-' + Date.now(),
-      name: email.split('@')[0].replace(/[._]/g, ' '),
-      email: email,
-      role: 'client',
-      roleLabel: 'Cliente Verificado',
-      roleTag: 'Cliente',
-      avatar: 'assets/mascot.jpg',
-      verified: true
-    };
+    const lowerEmail = email.toLowerCase();
+    const isDemoClient = lowerEmail === 'carlos.m@gmail.com' && password === 'carlos123';
+    const isDemoPro = lowerEmail === 'marcos.electricista@sademy.com' && password === 'marcos123';
+    if (!isDemoClient && !isDemoPro) {
+      showToast('Sin conexión', 'No pudimos validar tu cuenta con el servidor.');
+      return;
+    }
+    const matchedProfile = isDemoPro ? PROFILES.pro : PROFILES.client;
     playSuccessChime();
     appState.currentUser = Object.assign({}, matchedProfile);
     appState.currentRole = matchedProfile.role;
     saveAppState();
     closeAuthModal();
     updateNavAuthState();
+    syncPlanEverywhere();
     showToast(`¡Hola, ${matchedProfile.name}!`, 'Sesión iniciada correctamente.');
   } finally {
     if (btn) {
@@ -1742,6 +1816,12 @@ async function submitRegister(role) {
   triggerHapticFeedback();
   const isPro = role === 'pro';
   let payload = {};
+
+  const termsCheckbox = document.getElementById(isPro ? 'reg-pro-terms' : 'reg-client-terms');
+  if (termsCheckbox && !termsCheckbox.checked) {
+    showToast('Consentimiento requerido', 'Debés aceptar los Términos de Servicio y la Política de Privacidad para continuar.');
+    return;
+  }
 
   if (isPro) {
     const name = document.getElementById('reg-pro-name').value.trim();
@@ -1757,7 +1837,11 @@ async function submitRegister(role) {
       showToast('Campos requeridos', 'Por favor completá los datos marcados con asterisco (*).');
       return;
     }
-    payload = { name, trade, dni, matricula, zone, phone, email, password, role: 'pro' };
+    if (password.length < 6) {
+      showToast('Contraseña corta', 'La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    payload = { name, trade, dni, matricula, zone, phone, email, password, role: 'pro', termsAccepted: true };
   } else {
     const name = document.getElementById('reg-client-name').value.trim();
     const email = document.getElementById('reg-client-email').value.trim();
@@ -1768,7 +1852,11 @@ async function submitRegister(role) {
       showToast('Campos requeridos', 'Por favor completá todos los campos requeridos.');
       return;
     }
-    payload = { name, email, phone, password, role: 'client' };
+    if (password.length < 6) {
+      showToast('Contraseña corta', 'La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    payload = { name, email, phone, password, role: 'client', termsAccepted: true };
   }
 
   const btnId = isPro ? 'btn-reg-pro-submit' : 'btn-reg-client-submit';
@@ -1789,10 +1877,12 @@ async function submitRegister(role) {
       playSuccessChime();
       appState.currentUser = data.user;
       appState.currentRole = data.user.role;
+      appState.authToken = data.token || null;
       recordRegisteredUser(data.user);
       saveAppState();
       closeAuthModal();
       updateNavAuthState();
+      syncPlanEverywhere();
       showToast('¡Registro Exitoso!', `Bienvenido a Sademy, ${data.user.name}.`);
       if (isPro) {
         showToast('Validación Biométrica Requerida', 'Paso 2/2: Posicioná tu rostro de frente para la captura automática de tu foto de perfil.');
@@ -1813,6 +1903,10 @@ async function submitRegister(role) {
       roleLabel: isPro ? 'Profesional Verificado Pro' : 'Cliente Verificado',
       roleTag: isPro ? 'Pro Verificado' : 'Cliente',
       avatar: isPro ? 'assets/marcos.jpg' : 'assets/mascot.jpg',
+      proPlan: 'basic',
+      billingCycle: 'monthly',
+      proQuotesUsedThisMonth: 0,
+      proTeamMembers: [],
       verified: true,
       faceIdVerified: false
     };
@@ -2805,7 +2899,7 @@ function renderAndOpenInvoice(quote, order, customInvoice = null) {
     warranty = customInvoice.warranty || '6 meses de garantía oficial Sademy';
     dateStr = customInvoice.date || '15/10/2026';
     escrowCode = customInvoice.escrowCode || 'ESC-2026-94812';
-    compNumber = customInvoice.id ? customInvoice.id.replace('INV-2026-', '') : '00000428';
+    compNumber = customInvoice.id ? customInvoice.id.replace(/^(INV-2026-|ARCA-\d+-)/, '') : '00000428';
     paymentMethod = customInvoice.paymentMethod || 'Mercado Pago Escrow Sademy (Pago Protegido liberado)';
   } else {
     proName = quote?.proName || (order?.hiredPro?.name) || 'Valeria C.';
@@ -2867,24 +2961,25 @@ function renderAndOpenInvoice(quote, order, customInvoice = null) {
           </div>
         </div>
 
-        <!-- CUADRO CENTRAL DE LA LETRA (SADEMY SERVICIO "S" / DOC. 06) -->
+        <!-- CUADRO CENTRAL DE LA LETRA (SADEMY SERVICIO "S" / DOC. 06 O ARCA A/B/C) -->
         <div class="afip-header-letter-box" style="border-color: #10B981;">
-          <span class="afip-header-letter" style="color: #10B981;">S</span>
-          <span class="afip-header-code" style="color: #111827;">DOC. 06</span>
+          <span class="afip-header-letter" style="color: #10B981;">${customInvoice?.arcaFiscal ? customInvoice.arcaFiscal.type.slice(-1) : 'S'}</span>
+          <span class="afip-header-code" style="color: #111827;">${customInvoice?.arcaFiscal ? 'ARCA CAE' : 'DOC. 06'}</span>
         </div>
 
         <!-- COLUMNA DERECHA: DATOS DEL COMPROBANTE -->
         <div class="afip-header-right">
           <div style="font-size: 19px; font-weight: 900; letter-spacing: 0.5px; color: #111827; margin-bottom: 6px;">
-            FACTURA DE SERVICIO
+            ${customInvoice?.arcaFiscal ? `${customInvoice.arcaFiscal.type.toUpperCase()} ARCA` : 'FACTURA DE SERVICIO'}
           </div>
           <div style="font-size: 10px; color: #4B5563; line-height: 1.55;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <strong>Punto de Emisión: 0001</strong>
+              <strong>Punto de Emisión: ${customInvoice?.arcaFiscal?.pos || '0001'}</strong>
               <strong style="color: #10B981;">Comp. Nro: ${compNumber}</strong>
             </div>
             <div><strong>Fecha de Emisión:</strong> ${dateStr}</div>
-            <div><strong>CUIT Emisor:</strong> 30-71829450-8</div>
+            <div><strong>CUIT Emisor:</strong> ${customInvoice?.arcaFiscal?.cuit || '30-71829450-8'}</div>
+            ${customInvoice?.arcaFiscal?.cae ? `<div><strong>CAE Electrónico:</strong> <span style="font-family:monospace;font-weight:800;color:#065F46;">${customInvoice.arcaFiscal.cae}</span></div>` : ''}
             <div><strong>Custodia Escrow:</strong> <span style="font-family: monospace; font-weight: 700; color: #10B981;">${escrowCode}</span></div>
             <div><strong>Estado de Fondos:</strong> <span style="color: #10B981; font-weight: 700;">Pago Liberado / Conformidad</span></div>
           </div>
@@ -3154,6 +3249,56 @@ function downloadInvoiceHTML() {
 // ============================================================================
 // FUNCIONES DE EMISIÓN DE FACTURA DE SERVICIO POR EL TRABAJADOR
 // ============================================================================
+function renderWorkerInvoiceArcaBox() {
+  const container = document.getElementById('worker-inv-arca-box');
+  if (!container) return;
+  const plan = getActiveUserPlan();
+  if (plan.arcaInvoicing) {
+    container.innerHTML = `
+      <div style="background: #ECFDF5; border: 1.5px solid #12795A; border-radius: 14px; padding: 14px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sp-badge-platinum">ARCA INTEGRADA</span>
+            <strong style="font-size:0.86rem;color:#064E3B;">Facturación Electrónica ARCA Activa (${plan.name})</strong>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:700;color:#065F46;cursor:pointer;">
+            <input type="checkbox" id="worker-inv-arca-enabled" checked style="accent-color:#12795A;">
+            <span>Generar CAE electrónico</span>
+          </label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px;">
+          <div>
+            <label style="display:block;font-size:0.72rem;font-weight:700;color:#065F46;margin-bottom:3px;">Tipo Comprobante</label>
+            <select id="worker-inv-arca-type" class="form-control" style="background:#fff;border:1px solid #A7F3D0;border-radius:8px;padding:6px 10px;font-size:0.82rem;width:100%;">
+              <option value="Factura C">Factura C</option>
+              <option value="Factura B">Factura B</option>
+              <option value="Factura A">Factura A (Resp. Inscripto)</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:0.72rem;font-weight:700;color:#065F46;margin-bottom:3px;">Punto de Venta</label>
+            <input type="text" id="worker-inv-arca-pos" value="0004" class="form-control" style="background:#fff;border:1px solid #A7F3D0;border-radius:8px;padding:6px 10px;font-size:0.82rem;width:100%;">
+          </div>
+          <div>
+            <label style="display:block;font-size:0.72rem;font-weight:700;color:#065F46;margin-bottom:3px;">CUIT Emisor</label>
+            <input type="text" id="worker-inv-arca-cuit" value="20-32845109-4" class="form-control" style="background:#fff;border:1px solid #A7F3D0;border-radius:8px;padding:6px 10px;font-size:0.82rem;width:100%;">
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    container.innerHTML = `
+      <div style="background: #FFF9EB; border: 1.5px dashed #F5A524; border-radius: 14px; padding: 12px 16px; display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:0.84rem;color:#78350F;display:block;">Facturación Electrónica ARCA con CAE integrada</strong>
+          <span style="font-size:0.76rem;color:#92400E;">Tu plan actual (${plan.name}) emite comprobante estándar Sademy. Activá ARCA automática con Cuadrilla & Empresas.</span>
+        </div>
+        <button type="button" class="btn btn-sm" style="background:#131B22;color:#fff;font-weight:700;border-radius:10px;padding:7px 12px;border:0;cursor:pointer;" onclick="closeWorkerCreateInvoiceModal(); if(window.SademyPP){ window.SademyPP.openProPanel('suscripcion'); } else { openProSubscriptionsModal(); }">Ver Plan Empresas</button>
+      </div>
+    `;
+  }
+}
+
 function openWorkerCreateInvoiceModal(prefillOrderId = '') {
   triggerHapticFeedback();
   playPop();
@@ -3166,6 +3311,7 @@ function openWorkerCreateInvoiceModal(prefillOrderId = '') {
     onWorkerInvoiceOrderSelectChange(select.value);
   }
 
+  renderWorkerInvoiceArcaBox();
   updateWorkerInvoiceLiveTotal();
 
   const modal = document.getElementById('modal-worker-create-invoice');
@@ -3262,11 +3408,16 @@ function submitWorkerCreateInvoice() {
   const materialsInput = document.getElementById('worker-inv-materials');
   const warrantySelect = document.getElementById('worker-inv-warranty');
   const paymentSelect = document.getElementById('worker-inv-payment');
+  const arcaEnabled = Boolean(getActiveUserPlan().arcaInvoicing && document.getElementById('worker-inv-arca-enabled')?.checked);
+  const arcaType = document.getElementById('worker-inv-arca-type')?.value || 'Comprobante Sademy';
+  const arcaPos = document.getElementById('worker-inv-arca-pos')?.value || '0004';
+  const arcaCuit = document.getElementById('worker-inv-arca-cuit')?.value || '';
+  const generatedCae = arcaEnabled ? `76${Date.now().toString().slice(-12)}` : null;
 
   const orderId = orderSelect?.value || `DIR-${Date.now().toString().slice(-6)}`;
   const clientName = nameInput?.value.trim() || 'Carlos M.';
   const clientDni = dniInput?.value.trim() || '20-35849120-4';
-  const clientAddress = addressInput?.value.trim() || 'Palermo Chico, CABA';
+  const clientAddress = addressInput?.value.trim() || 'Villa María, Córdoba';
   const jobDescription = descInput?.value.trim() || 'Servicio técnico especializado y homologado';
   const laborPrice = parseInt(laborInput?.value) || 15000;
   const materialsPrice = parseInt(materialsInput?.value) || 0;
@@ -3279,7 +3430,7 @@ function submitWorkerCreateInvoice() {
 
   const newCompNum = String(429 + (appState.workerInvoices?.length || 0)).padStart(8, '0');
   const newInvoice = {
-    id: `INV-2026-${newCompNum}`,
+    id: arcaEnabled ? `ARCA-${arcaPos}-${newCompNum}` : `INV-2026-${newCompNum}`,
     orderId,
     date: new Date().toLocaleDateString('es-AR'),
     clientName,
@@ -3294,7 +3445,8 @@ function submitWorkerCreateInvoice() {
     proTrade,
     escrowCode: `ESC-2026-${Math.floor(10000 + Math.random() * 90000)}`,
     paymentMethod,
-    status: 'Cobrada / En Garantía'
+    arcaFiscal: arcaEnabled ? { type: arcaType, pos: arcaPos, cuit: arcaCuit, cae: generatedCae } : null,
+    status: arcaEnabled ? `${arcaType} · CAE ${generatedCae}` : 'Cobrada / En Garantía'
   };
 
   if (!appState.workerInvoices) appState.workerInvoices = [];
@@ -3435,9 +3587,9 @@ function confirmEscrowPayment() {
       avatar: quote?.avatar || 'assets/marcos.jpg'
     };
 
-    // Registrar en contabilidad del Administrador
+    // Registrar en contabilidad del Administrador con comisión real del plan del profesional
     const basePrice = quote?.totalPrice || 24500;
-    const feeRate = ((appState.currentUser && appState.currentUser.proPlan === 'gold') ? 0.08 : 0.12);
+    const feeRate = getActiveCommissionRate(quote?.proId || order.hiredPro?.name);
     const platformCommission = Math.round(basePrice * feeRate);
 
     if (!appState.adminTransactions) appState.adminTransactions = [];
@@ -3699,8 +3851,46 @@ function submitOrderReview() {
   );
 }
 
+function getProQuotesUsedThisMonth() {
+  if (appState.currentUser && typeof appState.currentUser.proQuotesUsedThisMonth === 'number') {
+    return appState.currentUser.proQuotesUsedThisMonth;
+  }
+  return Number(appState.proQuotesUsedThisMonth) || 0;
+}
+
+function updateQuoteQuotaBanner() {
+  const banner = document.getElementById('pro-quote-quota-banner');
+  if (!banner) return;
+  const plan = getActiveUserPlan();
+  const used = getProQuotesUsedThisMonth();
+  if (plan.maxQuotesPerMonth !== null) {
+    const remaining = Math.max(0, plan.maxQuotesPerMonth - used);
+    banner.style.background = remaining === 0 ? '#FEE2E2' : '#FFF9EB';
+    banner.style.borderColor = remaining === 0 ? '#DC2626' : '#F5A524';
+    banner.innerHTML = remaining === 0
+      ? `Límite alcanzado (${used}/${plan.maxQuotesPerMonth} presupuestos en ${plan.name}). <a href="javascript:void(0)" onclick="closeProQuoteModal(); if(window.SademyPP){window.SademyPP.openProPanel('suscripcion');}else{openProSubscriptionsModal();}" style="color:#0C5E45;text-decoration:underline;">Pasate a PRO Destacado</a> para cotizar ilimitado.`
+      : `${plan.name}: te quedan <strong>${remaining} de ${plan.maxQuotesPerMonth} presupuestos</strong> este mes (comisión ${plan.commissionPercent}%).`;
+  } else {
+    banner.style.background = '#DDF3EA';
+    banner.style.borderColor = '#12795A';
+    banner.innerHTML = `${plan.name} activo: <strong>presupuestos ilimitados</strong> y comisión reducida del <strong>${plan.commissionPercent}%</strong>.`;
+  }
+}
+
 function openProQuoteModal(orderId, orderTitle) {
+  const plan = getActiveUserPlan();
+  const used = getProQuotesUsedThisMonth();
+  if (plan.maxQuotesPerMonth !== null && used >= plan.maxQuotesPerMonth) {
+    showToast('Límite del Plan Inicial alcanzado', `Usaste los ${plan.maxQuotesPerMonth} presupuestos mensuales incluidos. Pasate a PRO Destacado para cotizar sin límites.`);
+    if (window.SademyPP) {
+      window.SademyPP.openProPanel('suscripcion');
+    } else {
+      openProSubscriptionsModal();
+    }
+    return;
+  }
   sendWorkerProposal(orderTitle);
+  updateQuoteQuotaBanner();
   const idInput = document.getElementById('pro-quote-order-id');
   if (idInput && orderId) idInput.value = orderId;
 }
@@ -3726,51 +3916,101 @@ function closeProQuoteModal() {
   if (modal) modal.classList.remove('active');
 }
 
-function submitProQuote() {
+async function submitProQuote() {
   triggerHapticFeedback();
+  const plan = getActiveUserPlan();
+  const used = getProQuotesUsedThisMonth();
+  if (plan.maxQuotesPerMonth !== null && used >= plan.maxQuotesPerMonth) {
+    closeProQuoteModal();
+    showToast('Límite mensual alcanzado', `Tu ${plan.name} permite hasta ${plan.maxQuotesPerMonth} presupuestos por mes. Mejorá tu plan para continuar.`);
+    if (window.SademyPP) {
+      window.SademyPP.openProPanel('suscripcion');
+    } else {
+      openProSubscriptionsModal();
+    }
+    return;
+  }
+
   playSuccessChime();
 
   const labor = parseInt(document.getElementById('pro-quote-labor').value) || 18000;
   const materials = parseInt(document.getElementById('pro-quote-materials').value) || 0;
   const time = document.getElementById('pro-quote-time').value.trim() || '2 horas aprox.';
   const desc = document.getElementById('pro-quote-desc').value.trim();
+  const orderId = document.getElementById('pro-quote-order-id').value;
   const orderTitle = document.getElementById('pro-quote-order-title-val').value || 'Trabajo solicitado';
+
+  const userProName = appState.currentUser?.name || 'Tu Perfil Pro';
+  const quoteObj = {
+    id: `quote-custom-${Date.now()}`,
+    proId: appState.currentUser?.id || 'pro-user',
+    proName: userProName,
+    proTrade: (appState.currentUser && appState.currentUser.trade) || 'PROFESIONAL VERIFICADO',
+    proBadge: plan.badgeLabel,
+    proPlan: plan.id,
+    avatar: (appState.currentUser && appState.currentUser.avatar) || 'assets/marcos.jpg',
+    rating: 4.9,
+    jobsCount: 38,
+    materialsNote: desc,
+    laborPrice: labor,
+    materialsPrice: materials,
+    totalPrice: labor + materials,
+    warranty: '6 meses de garantía oficial Sademy',
+    estimatedDuration: time,
+    availability: 'A coordinar',
+    recommended: plan.hasGoldBadge,
+    breakdownItems: [
+      `Mano de obra especializada ($${labor.toLocaleString('es-AR')})`,
+      `Materiales y repuestos ($${materials.toLocaleString('es-AR')})`,
+      desc,
+      `Comisión Sademy ${plan.commissionPercent}% · Custodia garantizada ($0 cliente)`
+    ]
+  };
+
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify({
+        action: 'add-quote',
+        orderId,
+        userId: appState.currentUser?.id,
+        email: appState.currentUser?.email,
+        proPlan: plan.id,
+        quotesUsed: used,
+        quote: quoteObj
+      })
+    });
+    if (res.status === 403) {
+      const errData = await res.json();
+      closeProQuoteModal();
+      showToast('Límite mensual alcanzado', errData.error || 'Mejorá tu plan a PRO Destacado.');
+      if (window.SademyPP) window.SademyPP.openProPanel('suscripcion');
+      return;
+    }
+  } catch (_) {}
 
   closeProQuoteModal();
 
-  // Asociar cotización al pedido del cliente si coincide
-  const matchingOrder = appState.orders.find(o => o.title.includes(orderTitle) || orderTitle.includes(o.title)) || appState.orders[0];
+  // Asociar cotización al pedido del cliente y actualizar contador
+  const matchingOrder = appState.orders.find(o => o.id === orderId || o.title.includes(orderTitle) || orderTitle.includes(o.title)) || appState.orders[0];
   if (matchingOrder) {
-    const userProName = appState.currentUser?.name || 'Tu Perfil Pro';
-    matchingOrder.quotes.push({
-      id: `quote-custom-${Date.now()}`,
-      proId: 'pro-user',
-      proName: userProName,
-      proTrade: 'PROFESIONAL VERIFICADO',
-      proBadge: 'TU PROPUESTA',
-      avatar: 'assets/mascot.jpg',
-      rating: 5.0,
-      jobsCount: 1,
-      materialsNote: desc,
-      laborPrice: labor,
-      materialsPrice: materials,
-      totalPrice: labor + materials,
-      warranty: '6 meses de garantía oficial Sademy',
-      estimatedDuration: time,
-      availability: 'A coordinar',
-      recommended: false,
-      breakdownItems: [
-        `Mano de obra especializada ($${labor.toLocaleString('es-AR')})`,
-        `Materiales y repuestos ($${materials.toLocaleString('es-AR')})`,
-        desc,
-        'Custodia segura garantizada por Sademy ($0)'
-      ]
-    });
+    if (!Array.isArray(matchingOrder.quotes)) matchingOrder.quotes = [];
+    matchingOrder.quotes.push(quoteObj);
     matchingOrder.status = 'Presupuestos recibidos';
-    saveAppState();
   }
+  const nextUsed = used + 1;
+  appState.proQuotesUsedThisMonth = nextUsed;
+  if (appState.currentUser) {
+    appState.currentUser.proQuotesUsedThisMonth = nextUsed;
+  }
+  saveAppState();
+  syncPlanEverywhere();
 
-  showToast('¡Cotización enviada con éxito!', `El cliente recibió tu propuesta formal de $${(labor + materials).toLocaleString('es-AR')} ARS.`);
+  showToast('¡Cotización enviada con éxito!', `Propuesta de $${(labor + materials).toLocaleString('es-AR')} ARS enviada (${plan.name}: comisión ${plan.commissionPercent}%).`);
 }
 
 // ============================================================================
@@ -5068,6 +5308,71 @@ function selectPaymentMethodOption(method) {
 // ============================================================================
 let isAnnualBilling = false;
 
+function renderProMembresiaTab() {
+  const container = document.getElementById('pro-dash-view-membresia');
+  if (!container) return;
+  const plan = getActiveUserPlan();
+  const cycleLabel = (appState.currentUser?.billingCycle === 'annual' || isAnnualBilling) ? 'Anual (20% OFF)' : 'Mensual';
+  const savingsVsBasic = Math.max(0, 15 - plan.commissionPercent);
+  container.innerHTML = `
+    <div style="background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+      <div>
+        <span class="${plan.badgeClass}" style="font-size: 0.75rem;">PLAN ACTIVO · ${cycleLabel.toUpperCase()}</span>
+        <h3 style="margin: 8px 0 4px; font-size: 1.25rem; color: var(--color-text-main);">${plan.name}</h3>
+        <p style="font-size: 0.85rem; color: #475569; margin: 0;">
+          Comisión actual: <strong>${plan.commissionPercent}%</strong> ${savingsVsBasic > 0 ? `(ahorrás ${savingsVsBasic} puntos frente al Inicial)` : '(podés bajar al 8% o 5% mejorando tu plan)'} · Liberación: <strong>${plan.payoutSlaLabel}</strong>
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:0.78rem;color:#065F46;font-weight:700;">
+          <span>• ${plan.maxQuotesPerMonth === null ? 'Presupuestos ilimitados' : `${plan.maxQuotesPerMonth} presupuestos/mes`}</span>
+          <span>• ${plan.toolInsuranceLabel}</span>
+          <span>• ${plan.teamLimit > 1 ? `Cuadrilla hasta ${plan.teamLimit} operarios + ARCA + B2B` : 'Cuenta individual'}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="closeProDashboardModal(); if(window.SademyPP){window.SademyPP.openProPanel('suscripcion');}else{openProSubscriptionsModal();}" style="font-weight: 700;">Administrar Plan PRO</button>
+      </div>
+    </div>
+  `;
+}
+
+function syncPlanEverywhere() {
+  const plan = getActiveUserPlan();
+  if (appState.currentUser && !appState.currentUser.proPlan) {
+    appState.currentUser.proPlan = plan.id;
+  }
+  if (Array.isArray(PROFESSIONALS_DATA)) {
+    const userEmail = (appState.currentUser && appState.currentUser.email || '').toLowerCase();
+    const userName = (appState.currentUser && appState.currentUser.name || '').toLowerCase();
+    const matchedPro = PROFESSIONALS_DATA.find(p =>
+      (p.email && userEmail && p.email.toLowerCase() === userEmail) ||
+      (userName && p.name && p.name.toLowerCase() === userName) ||
+      p.id === 'pro-1'
+    );
+    if (matchedPro && (appState.currentRole === 'pro' || matchedPro.id === 'pro-1')) {
+      matchedPro.proPlan = plan.id;
+      matchedPro.badge = plan.badgeLabel;
+    }
+  }
+
+  const chip = document.getElementById('sp-cuenta-plan-chip');
+  if (chip) {
+    chip.className = plan.badgeClass;
+    chip.textContent = `${plan.name} · ${plan.commissionPercent}%`;
+  }
+
+  highlightActiveSubscriptionCard();
+  renderProMembresiaTab();
+  if (typeof renderWorkerCrmDashboard === 'function') {
+    renderCrmSubView();
+  }
+  if (window.SademyPP) {
+    if (typeof window.SademyPP.renderProPanel === 'function') window.SademyPP.renderProPanel();
+    if (typeof window.SademyPP.renderHomeNearbyPros === 'function') window.SademyPP.renderHomeNearbyPros();
+    if (typeof window.SademyPP.renderBuscarScreen === 'function') window.SademyPP.renderBuscarScreen();
+  }
+}
+window.syncPlanEverywhere = syncPlanEverywhere;
+
 function openProSubscriptionsModal() {
   triggerHapticFeedback();
   playPop();
@@ -5082,12 +5387,20 @@ function closeProSubscriptionsModal() {
   if (modal) modal.classList.remove('active');
 }
 
-function toggleSubscriptionBillingCycle() {
+function toggleSubscriptionBillingCycle(forcedAnnual) {
   triggerHapticFeedback();
   playPop();
   const toggle = document.getElementById('sub-annual-toggle');
-  isAnnualBilling = toggle ? toggle.checked : false;
+  if (typeof forcedAnnual === 'boolean') {
+    isAnnualBilling = forcedAnnual;
+    if (toggle) toggle.checked = forcedAnnual;
+  } else {
+    isAnnualBilling = toggle ? toggle.checked : !isAnnualBilling;
+  }
   updateSubscriptionPricingUI();
+  if (window.SademyPP && typeof window.SademyPP.renderProPanel === 'function') {
+    window.SademyPP.renderProPanel();
+  }
 }
 
 function updateSubscriptionPricingUI() {
@@ -5102,9 +5415,9 @@ function updateSubscriptionPricingUI() {
     if (mLabel) { mLabel.style.fontWeight = '500'; mLabel.style.color = 'var(--color-text-secondary)'; }
     if (aLabel) { aLabel.style.fontWeight = '700'; aLabel.style.color = 'var(--color-text-main)'; }
     if (priceGold) priceGold.textContent = '11.600';
-    if (periodGold) periodGold.textContent = '/ mes (facturado anual)';
+    if (periodGold) periodGold.textContent = '/ mes ($139.200/año)';
     if (pricePlat) pricePlat.textContent = '23.120';
-    if (periodPlat) periodPlat.textContent = '/ mes (facturado anual)';
+    if (periodPlat) periodPlat.textContent = '/ mes ($277.440/año)';
   } else {
     if (mLabel) { mLabel.style.fontWeight = '700'; mLabel.style.color = 'var(--color-text-main)'; }
     if (aLabel) { aLabel.style.fontWeight = '500'; aLabel.style.color = 'var(--color-text-secondary)'; }
@@ -5116,39 +5429,86 @@ function updateSubscriptionPricingUI() {
 }
 
 function highlightActiveSubscriptionCard() {
-  const currentPlan = (appState.currentUser && appState.currentUser.proPlan) || 'basic';
+  const currentPlan = getActiveUserPlan().id;
   const btnBasic = document.getElementById('btn-plan-basic');
   const btnGold = document.getElementById('btn-plan-gold');
   const btnPlat = document.getElementById('btn-plan-platinum');
 
-  if (btnBasic) btnBasic.textContent = currentPlan === 'basic' ? 'Plan Actual' : 'Elegir Plan';
-  if (btnGold) btnGold.textContent = currentPlan === 'gold' ? 'Plan Activo' : 'Suscribirme a PRO Destacado';
-  if (btnPlat) btnPlat.textContent = currentPlan === 'platinum' ? 'Plan Activo' : 'Activar Plan Empresa';
+  if (btnBasic) btnBasic.textContent = currentPlan === 'basic' ? 'Plan Actual' : 'Cambiar a Plan Inicial';
+  if (btnGold) btnGold.textContent = currentPlan === 'gold' ? 'Plan Activo ✓' : 'Suscribirme a PRO Destacado';
+  if (btnPlat) btnPlat.textContent = currentPlan === 'platinum' ? 'Plan Activo ✓' : 'Activar Plan Empresa';
+
+  ['basic', 'gold', 'platinum'].forEach(pid => {
+    const card = document.getElementById(`plan-card-${pid}`);
+    if (card) card.classList.toggle('active-plan', pid === currentPlan);
+  });
 }
 
-function selectProSubscription(planId) {
+async function selectProSubscription(planId) {
   triggerHapticFeedback();
   playSuccessChime();
+  const plan = getPlanConfig(planId);
+  const billingCycle = isAnnualBilling ? 'annual' : 'monthly';
+  const chargeAmount = billingCycle === 'annual' ? plan.annualTotalPrice : plan.monthlyPrice;
 
-  if (appState.currentUser) {
-    appState.currentUser.proPlan = planId;
-    saveAppState();
+  if (!appState.currentUser) {
+    appState.currentUser = Object.assign({}, PROFILES.pro, { proPlan: plan.id, billingCycle });
+    appState.currentRole = 'pro';
+  } else {
+    appState.currentUser.proPlan = plan.id;
+    appState.currentUser.billingCycle = billingCycle;
+    if (plan.priorityWhatsApp) appState.currentUser.priorityWhatsAppAlerts = true;
+    if (!Array.isArray(appState.currentUser.proTeamMembers)) appState.currentUser.proTeamMembers = [];
   }
+  appState.proPlan = plan.id;
+  saveAppState();
 
-  highlightActiveSubscriptionCard();
+  try {
+    const res = await fetch('/api/subscriptions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify({
+        userId: appState.currentUser?.id,
+        email: appState.currentUser?.email,
+        userName: appState.currentUser?.name,
+        planId: plan.id,
+        billingCycle
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.user) {
+        appState.currentUser = Object.assign({}, appState.currentUser, data.user);
+        saveAppState();
+      }
+    }
+    if (chargeAmount > 0) {
+      await fetch('/api/mercadopago/create-preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `Suscripción Sademy ${plan.name} (${billingCycle === 'annual' ? 'Anual 20% OFF' : 'Mensual'})`,
+          amount: chargeAmount,
+          proPlan: plan.id
+        })
+      });
+    }
+  } catch (_) {}
+
   updateNavAuthState();
+  syncPlanEverywhere();
 
-  const planNames = {
-    basic: 'Plan Inicial ($0/mes, comisión 15%)',
-    gold: 'Plan PRO Destacado ($14.500/mes, comisión reducida al 8%)',
-    platinum: 'Plan Cuadrilla & Empresas (comisión mínima 5%)'
-  };
-
-  showToast('¡Membresía Activada!', `Ya contás con el ${planNames[planId] || planId}. ¡Tus ganancias por trabajo ahora son mayores!`);
+  showToast(
+    `¡${plan.name} Activado!`,
+    `Comisión ${plan.commissionPercent}% · ${plan.maxQuotesPerMonth === null ? 'Presupuestos ilimitados' : `${plan.maxQuotesPerMonth} presupuestos/mes`} · Liberación ${plan.payoutSlaLabel}.`
+  );
 
   setTimeout(() => {
     closeProSubscriptionsModal();
-  }, 1200);
+  }, 900);
 }
 
 // ============================================================================
@@ -5156,9 +5516,7 @@ function selectProSubscription(planId) {
 // ============================================================================
 function openAdminBackofficeModal(tabName = 'finanzas') {
   // BARRERA DE SEGURIDAD EXCLUSIVA SADEMY HQ
-  const isAuthAdmin = appState.currentUser &&
-    appState.currentRole === 'admin' &&
-    (appState.currentUser.email === 'sademyapp@gmail.com' || appState.currentUser.email === 'admin@sademy.com.ar');
+  const isAuthAdmin = appState.currentUser && appState.currentRole === 'admin' && Boolean(appState.authToken);
 
   if (!isAuthAdmin) {
     window._pendingAdminTab = tabName || 'finanzas';
@@ -5840,6 +6198,10 @@ function renderCrmSubView() {
 function renderCrmBalanceView(container) {
   const f = appState.proFinances || DEFAULT_PRO_FINANCES;
   const growth = f.growthPercent || 32.5;
+  const activePlan = getActiveUserPlan();
+  const dynamicFeePaid = Math.round((f.currentGrossBilled || 520000) * activePlan.commissionRate);
+  const dynamicNetProfit = Math.max(0, (f.currentGrossBilled || 520000) - (f.totalExpenses || 84200) - dynamicFeePaid);
+  const feeSavingPts = Math.max(0, 15 - activePlan.commissionPercent);
 
   container.innerHTML = `
     <!-- Highlight Banner Apple Cupertino: Este mes facturaste un 32% más que el anterior -->
@@ -5903,15 +6265,15 @@ function renderCrmBalanceView(container) {
       </div>
 
       <div style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 16px;">
-        <div style="font-size: 0.72rem; text-transform: uppercase; font-weight: 800; color: #64748B; margin-bottom: 4px;">Comisión Sademy (8% Plan Pro)</div>
-        <div style="font-size: 1.5rem; font-weight: 900; color: #64748B;">-$${f.sademyFeePaid.toLocaleString('es-AR')} <span style="font-size: 0.8rem; font-weight: 600;">ARS</span></div>
-        <div style="font-size: 0.74rem; color: #059669; font-weight: 700; margin-top: 4px;">Ahorrás 7% frente al plan básico</div>
+        <div style="font-size: 0.72rem; text-transform: uppercase; font-weight: 800; color: #64748B; margin-bottom: 4px;">Comisión Sademy (${activePlan.commissionPercent}% · ${activePlan.name})</div>
+        <div style="font-size: 1.5rem; font-weight: 900; color: #64748B;">-$${dynamicFeePaid.toLocaleString('es-AR')} <span style="font-size: 0.8rem; font-weight: 600;">ARS</span></div>
+        <div style="font-size: 0.74rem; color: #059669; font-weight: 700; margin-top: 4px;">${feeSavingPts > 0 ? `Ahorrás ${feeSavingPts}% frente al Plan Inicial` : 'Pasate a PRO para pagar solo 8%'}</div>
       </div>
 
       <div style="background: #ECFDF5; border: 1.5px solid #A7F3D0; border-radius: 14px; padding: 16px;">
         <div style="font-size: 0.72rem; text-transform: uppercase; font-weight: 800; color: #065F46; margin-bottom: 4px;">Ganancia Neta de Bolsillo</div>
-        <div style="font-size: 1.6rem; font-weight: 900; color: #047857;">$${f.netPocketProfit.toLocaleString('es-AR')} <span style="font-size: 0.85rem; font-weight: 600;">ARS</span></div>
-        <div style="font-size: 0.74rem; color: #047857; font-weight: 800; margin-top: 4px;">Rentabilidad real: ${((f.netPocketProfit / f.currentGrossBilled) * 100).toFixed(1)}%</div>
+        <div style="font-size: 1.6rem; font-weight: 900; color: #047857;">$${dynamicNetProfit.toLocaleString('es-AR')} <span style="font-size: 0.85rem; font-weight: 600;">ARS</span></div>
+        <div style="font-size: 0.74rem; color: #047857; font-weight: 800; margin-top: 4px;">Rentabilidad real: ${((dynamicNetProfit / (f.currentGrossBilled || 1)) * 100).toFixed(1)}%</div>
       </div>
 
     </div>
@@ -7354,4 +7716,145 @@ window.addEventListener('keydown', (e) => {
     );
   }
 });
+
+// ============================================================================
+// 18. CENTRO LEGAL SADEMY (POLÍTICA DE PRIVACIDAD, TÉRMINOS, GARANTÍA Y ARCO)
+// ============================================================================
+function switchLegalTab(tabName = 'privacidad') {
+  const tabs = ['privacidad', 'terminos', 'garantia'];
+  tabs.forEach(t => {
+    const btn = document.getElementById(`legal-tab-${t}`);
+    const pane = document.getElementById(`legal-pane-${t}`);
+    if (btn) btn.classList.toggle('active', t === tabName);
+    if (pane) pane.style.display = t === tabName ? 'block' : 'none';
+  });
+}
+
+function openLegalModal(tabName = 'privacidad') {
+  if (typeof triggerHapticFeedback === 'function') triggerHapticFeedback();
+  if (typeof playPop === 'function') playPop();
+  switchLegalTab(tabName);
+  const modal = document.getElementById('modal-legal-docs');
+  if (modal) modal.classList.add('active');
+}
+
+function closeLegalModal() {
+  const modal = document.getElementById('modal-legal-docs');
+  if (modal) modal.classList.remove('active');
+}
+
+const SademyLegal = {
+  open(tab) {
+    openLegalModal(tab || 'privacidad');
+  },
+  async savePrivacyPreferences(notifyToast = true) {
+    const waOptIn = document.getElementById('sp-privacy-wa-optin')?.checked ?? true;
+    const mktOptIn = document.getElementById('sp-privacy-mkt-optin')?.checked ?? false;
+    const cookiePref = document.getElementById('sp-privacy-cookies-select')?.value || 'essential';
+    const consent = {
+      whatsappAlertsOptIn: waOptIn,
+      marketingOptIn: mktOptIn,
+      cookiePreference: cookiePref,
+      updatedAt: new Date().toISOString(),
+      termsVersion: '2026.10.01'
+    };
+    localStorage.setItem('sademy_privacy_consent', JSON.stringify(consent));
+    if (appState.currentUser) {
+      appState.currentUser.privacyConsent = Object.assign({}, appState.currentUser.privacyConsent || {}, consent);
+      saveAppState();
+    }
+    try {
+      await fetch('/api/auth/privacy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+        },
+        body: JSON.stringify({
+          action: appState.currentUser ? 'update-consent' : 'save-guest-consent',
+          userId: appState.currentUser?.id,
+          email: appState.currentUser?.email,
+          ...consent
+        })
+      });
+    } catch (_) {}
+    if (notifyToast) {
+      showToast('Privacidad actualizada', 'Tus preferencias de consentimiento y Ley 25.326 se guardaron correctamente.');
+    }
+  },
+  async exportUserData() {
+    let payload = {
+      exportedAt: new Date().toISOString(),
+      lawReference: 'Ley N° 25.326 de Protección de los Datos Personales (Argentina)',
+      user: appState.currentUser || { guest: true },
+      orders: appState.orders || [],
+      invoices: appState.workerInvoices || [],
+      privacyConsent: JSON.parse(localStorage.getItem('sademy_privacy_consent') || '{}')
+    };
+    try {
+      if (appState.currentUser) {
+        const res = await fetch('/api/auth/privacy', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+          },
+          body: JSON.stringify({
+            action: 'export',
+            userId: appState.currentUser.id,
+            email: appState.currentUser.email
+          })
+        });
+        if (res.ok) payload = await res.json();
+      }
+    } catch (_) {}
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sademy-datos-arco-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Exportación ARCO completada', 'Descargamos el archivo JSON con tus datos personales registrados.');
+  },
+  async requestDataDeletion() {
+    if (!appState.currentUser) {
+      localStorage.removeItem('sademy_privacy_consent');
+      showToast('Datos locales borrados', 'No había una cuenta iniciada; limpiamos tus preferencias del navegador.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/auth/privacy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+        },
+        body: JSON.stringify({
+          action: 'delete',
+          userId: appState.currentUser.id,
+          email: appState.currentUser.email,
+          confirmEmail: appState.currentUser.email
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast('Aviso ARCO', data.error || 'No se pudo completar la supresión.');
+        return;
+      }
+    } catch (_) {}
+    logoutUser();
+    closeLegalModal();
+    showToast('Supresión ARCO ejecutada', 'Tus datos personales identificables fueron anonimizados según la Ley 25.326.');
+  }
+};
+
+window.openLegalModal = openLegalModal;
+window.closeLegalModal = closeLegalModal;
+window.switchLegalTab = switchLegalTab;
+window.SademyLegal = SademyLegal;
+
 

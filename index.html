@@ -592,6 +592,16 @@
             <div><b>Pago protegido en custodia</b> y garantía Sademy de 6 meses en cada trabajo.</div>
           </div>
 
+          <div class="sp-mobile-legal-footer sp-mobile-flex">
+            <span>© 2026 Sademy · Villa María, Córdoba</span>
+            <div class="sp-mobile-legal-links">
+              <a href="javascript:void(0)" onclick="openLegalModal('privacidad')">Privacidad</a>
+              <a href="javascript:void(0)" onclick="openLegalModal('terminos')">Términos</a>
+              <a href="javascript:void(0)" onclick="openLegalModal('garantia')">Garantía</a>
+              <a href="javascript:void(0)" onclick="SademyPP.openProPanel('suscripcion')">Planes PRO</a>
+            </div>
+          </div>
+
           <!-- Banner Urgente Ámbar (PC 1) -->
           <section class="sp-wrap sp-desktop-only" style="padding-top: 46px; padding-bottom: 64px;">
             <div class="sp-pc-amber-banner">
@@ -610,9 +620,11 @@
           <footer class="sp-pc-footer sp-desktop-only">
             <div class="sp-wrap" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;font-weight:600;color:#5B6670;">
               <span>© 2026 Sademy · Villa María, Córdoba</span>
-              <span style="display:flex;gap:20px;">
-                <a href="javascript:void(0)" onclick="openClientWarrantyModal()">Términos</a>
-                <a href="javascript:void(0)" onclick="SademyPP.switchBottomNav('cuenta')">Privacidad</a>
+              <span style="display:flex;gap:20px;flex-wrap:wrap;">
+                <a href="javascript:void(0)" onclick="openLegalModal('terminos')">Términos y Condiciones</a>
+                <a href="javascript:void(0)" onclick="openLegalModal('privacidad')">Política de Privacidad</a>
+                <a href="javascript:void(0)" onclick="openLegalModal('garantia')">Garantía y Custodia</a>
+                <a href="javascript:void(0)" onclick="SademyPP.openProPanel('suscripcion')">Planes y Suscripciones</a>
                 <a href="javascript:void(0)" onclick="SademyPP.openProPanel('resumen')">Soy profesional</a>
               </span>
             </div>
@@ -1022,12 +1034,16 @@
           </div>
 
           <div class="sp-complete-card-pc">
-            <div style="font-size:15px;font-weight:800;" class="sp-comp-label-align">Ingresá tu PIN de 4 dígitos</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="font-size:15px;font-weight:800;" class="sp-comp-label-align">Ingresá tu PIN de 4 dígitos</div>
+              <button type="button" id="sp-comp-reveal-pin-btn" onclick="SademyPP.toggleClientPinReveal()" style="border:0;background:#EFE9D3;color:#131B22;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;">Ver mi PIN</button>
+            </div>
+            <div id="sp-comp-pin-secret-banner" style="display:none;margin-top:8px;padding:8px 12px;background:#DDF3EA;border-radius:12px;font-size:12.5px;font-weight:700;color:#0C5E45;"></div>
             <div class="sp-pin-boxes">
-              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-0" class="sp-pin-box-input" value="7" oninput="SademyPP.handlePinInput(0, this)" onkeydown="SademyPP.handlePinKeydown(0, event)">
-              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-1" class="sp-pin-box-input" value="4" oninput="SademyPP.handlePinInput(1, this)" onkeydown="SademyPP.handlePinKeydown(1, event)">
-              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-2" class="sp-pin-box-input" value="1" oninput="SademyPP.handlePinInput(2, this)" onkeydown="SademyPP.handlePinKeydown(2, event)">
-              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-3" class="sp-pin-box-input is-last-active" value="2" oninput="SademyPP.handlePinInput(3, this)" onkeydown="SademyPP.handlePinKeydown(3, event)">
+              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-0" class="sp-pin-box-input" value="" placeholder="•" autocomplete="off" oninput="SademyPP.handlePinInput(0, this)" onkeydown="SademyPP.handlePinKeydown(0, event)">
+              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-1" class="sp-pin-box-input" value="" placeholder="•" autocomplete="off" oninput="SademyPP.handlePinInput(1, this)" onkeydown="SademyPP.handlePinKeydown(1, event)">
+              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-2" class="sp-pin-box-input" value="" placeholder="•" autocomplete="off" oninput="SademyPP.handlePinInput(2, this)" onkeydown="SademyPP.handlePinKeydown(2, event)">
+              <input type="text" inputmode="numeric" maxlength="1" id="sp-pin-digit-3" class="sp-pin-box-input" value="" placeholder="•" autocomplete="off" oninput="SademyPP.handlePinInput(3, this)" onkeydown="SademyPP.handlePinKeydown(3, event)">
             </div>
           </div>
 
@@ -1271,7 +1287,12 @@
           </button>
           <button type="button" class="sp-pro-nav-item" data-pro-tab="clientes" onclick="SademyPP.switchProTab('clientes')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.5-1.5-4.5-4-5.3"></path></svg>
-            <span>Mis clientes</span>
+            <span>Clientes y Cuadrilla</span>
+          </button>
+          <button type="button" class="sp-pro-nav-item" data-pro-tab="suscripcion" onclick="SademyPP.switchProTab('suscripcion')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span style="flex:1;">Suscripción</span>
+            <span id="sp-pro-sidebar-plan-badge" style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:7px;background:#F5A524;color:#131B22;">PRO</span>
           </button>
           <button type="button" class="sp-pro-nav-item" data-pro-tab="perfil" onclick="SademyPP.switchProTab('perfil')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg>
@@ -1291,19 +1312,34 @@
             <div class="sp-brand-lockup" onclick="SademyPP.switchBottomNav('inicio')">
               <img src="assets/mascot-sademy.png" alt="Mascota Sademy" class="sp-mascot-header">
               <span class="sp-wordmark">sademy</span>
-              <span class="sp-badge-mint">PRO</span>
+              <span id="sp-pro-mob-plan-pill" class="sp-badge-gold">PRO</span>
             </div>
             <button type="button" class="sp-circle-btn" onclick="if(typeof showToast==='function') showToast('Avisos Pro', 'Tenés 1 pedido urgente cercano y 3 solicitudes programadas.')" aria-label="Avisos">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"></path><path d="M10 21h4"></path></svg>
             </button>
           </header>
 
+          <!-- Sub-pestañas móviles para navegar todas las secciones Pro sin saltos -->
+          <div class="sp-pro-mob-tabs" role="tablist" aria-label="Secciones del panel profesional">
+            <button type="button" class="sp-pro-mob-tab-pill on" data-pro-tab="resumen" onclick="SademyPP.switchProTab('resumen')">Resumen</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="solicitudes" onclick="SademyPP.switchProTab('solicitudes')">Solicitudes</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="agenda" onclick="SademyPP.switchProTab('agenda')">Agenda</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="cobros" onclick="SademyPP.switchProTab('cobros')">Cobros</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="clientes" onclick="SademyPP.switchProTab('clientes')">Cuadrilla & B2B</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="suscripcion" onclick="SademyPP.switchProTab('suscripcion')">Suscripción</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="perfil" onclick="SademyPP.switchProTab('perfil')">Mi perfil</button>
+          </div>
+
           <!-- Sub-vista RESUMEN (PC 7 + Móvil Resumen/Pedidos/Agenda/Cobros) -->
           <div id="sp-pro-view-resumen" class="sp-mob-body" style="padding-bottom: 96px;">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:8px;">
               <div>
-                <div style="font-size:13px;font-weight:700;color:#5B6670;">Panel del profesional · Villa María</div>
-                <h1 style="margin:4px 0 0;font-size:32px;letter-spacing:-0.035em;font-weight:800;">Hola, Marcos</h1>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:13px;font-weight:700;color:#5B6670;">Panel del profesional · Villa María</span>
+                  <span id="sp-pro-plan-status-badge" class="sp-badge-gold">PRO Destacado · 8%</span>
+                  <span id="sp-pro-quote-quota-pill" class="sp-badge-mint">Presupuestos ilimitados</span>
+                </div>
+                <h1 id="sp-pro-hello-title" style="margin:4px 0 0;font-size:32px;letter-spacing:-0.035em;font-weight:800;">Hola, Marcos</h1>
               </div>
               <button type="button" id="sp-pro-guardia-btn" onclick="SademyPP.toggleProGuardia()" style="display:flex;align-items:center;gap:12px;min-height:56px;padding:0 18px;border-radius:28px;border:1.5px solid #131B22;background:#F5A524;color:#131B22;">
                 <span id="sp-pro-guardia-dot" style="width:12px;height:12px;border-radius:6px;flex:none;background:#131B22;"></span>
@@ -1367,7 +1403,7 @@
                       <div style="font-weight:800;font-size:15.5px;">Luminarias LED bajo alacena</div>
                       <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">Miércoles 2 · 16 a 18 hs · Con 3 fotos</div>
                     </div>
-                    <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProDashboardModal('oportunidades')">Presupuestar</button>
+                    <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProQuoteModal('ORD-2026-LED', 'Luminarias LED bajo alacena')">Presupuestar</button>
                   </div>
                   <div class="sp-pro-row">
                     <div style="width:46px;height:46px;border-radius:14px;background:#DDF3EA;display:flex;align-items:center;justify-content:center;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12795A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></div>
@@ -1375,7 +1411,7 @@
                       <div style="font-weight:800;font-size:15.5px;">Cambio de térmica y disyuntor</div>
                       <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">Jueves 3 · 8 a 10 hs · Consorcio Belgrano</div>
                     </div>
-                    <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProDashboardModal('oportunidades')">Presupuestar</button>
+                    <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProQuoteModal('ORD-2026-DISY', 'Cambio de térmica y disyuntor')">Presupuestar</button>
                   </div>
                   <div class="sp-pro-row">
                     <div style="width:46px;height:46px;border-radius:14px;background:#DDF3EA;display:flex;align-items:center;justify-content:center;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12795A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></div>
@@ -1383,7 +1419,7 @@
                       <div style="font-weight:800;font-size:15.5px;">Instalación de tomacorrientes</div>
                       <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">Viernes 4 · 10 a 12 hs · Sin fotos</div>
                     </div>
-                    <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProDashboardModal('oportunidades')">Presupuestar</button>
+                    <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13.5px;padding:0 16px;" onclick="openProQuoteModal('ORD-2026-TOMA', 'Instalación de tomacorrientes')">Presupuestar</button>
                   </div>
                 </div>
               </div>
@@ -1399,10 +1435,14 @@
                   </div>
                   <div class="sp-pro-row first" style="margin-top:12px;">
                     <div style="flex:1;">
-                      <div style="font-size:12px;font-weight:700;color:#5B6670;">Disponible para retirar</div>
+                      <div style="font-size:12px;font-weight:700;color:#5B6670;">Disponible para retirar · <span id="sp-pro-resumen-sla">2 hs hábiles</span></div>
                       <div id="sp-pro-withdrawable" style="font-size:22px;font-weight:800;">$118.000</div>
                     </div>
                     <button type="button" class="sp-pc-btn verde" style="min-height:44px;font-size:14px;" onclick="SademyPP.withdrawProPanel()">Retirar</button>
+                  </div>
+                  <div id="sp-pro-resumen-plan-summary" style="margin-top:10px;padding:12px 14px;background:#FAF7EA;border:1px solid #EFE9D3;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span style="font-size:12.5px;font-weight:700;color:#131B22;">Comisión actual: 8% · Seguro herramientas $200.000</span>
+                    <button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Ver mi plan →</button>
                   </div>
                 </div>
 
@@ -1434,6 +1474,13 @@
               </div>
             </div>
           </div>
+
+          <!-- Sub-vistas dedicadas PRO (Solicitudes, Agenda, Cobros, Cuadrilla/B2B, Suscripción) -->
+          <div id="sp-pro-view-solicitudes" class="sp-mob-body" style="display: none; padding-bottom: 96px;"></div>
+          <div id="sp-pro-view-agenda" class="sp-mob-body" style="display: none; padding-bottom: 96px;"></div>
+          <div id="sp-pro-view-cobros" class="sp-mob-body" style="display: none; padding-bottom: 96px;"></div>
+          <div id="sp-pro-view-clientes" class="sp-mob-body" style="display: none; padding-bottom: 96px;"></div>
+          <div id="sp-pro-view-suscripcion" class="sp-mob-body" style="display: none; padding-bottom: 96px;"></div>
 
           <!-- Sub-vista MI PERFIL PROFESIONAL (Mobile 9 & PC 9) -->
           <div id="sp-pro-view-perfil" class="sp-mob-body" style="display: none; padding-bottom: 96px;">
@@ -1606,23 +1653,23 @@
 
           <!-- Bottom Nav Móvil 5 tabs (Mobile 9) -->
           <nav class="sp-bottom-nav" aria-label="Navegación Profesional Sademy">
-            <button type="button" class="sp-nav-item" data-pro-tab="resumen" onclick="SademyPP.switchProTab('resumen')" style="min-width:56px;">
+            <button type="button" class="sp-nav-item" data-pro-tab="resumen" onclick="SademyPP.switchProTab('resumen')" style="min-width:52px;">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
               <span>Resumen</span>
             </button>
-            <button type="button" class="sp-nav-item" data-pro-tab="solicitudes" onclick="SademyPP.switchProTab('solicitudes')" style="min-width:56px;">
+            <button type="button" class="sp-nav-item" data-pro-tab="solicitudes" onclick="SademyPP.switchProTab('solicitudes')" style="min-width:52px;">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14l2 8v6H3v-6z"></path><path d="M3 13h5l1.5 3h5L16 13h5"></path></svg>
               <span>Pedidos</span>
             </button>
-            <button type="button" class="sp-nav-item" data-pro-tab="agenda" onclick="SademyPP.switchProTab('agenda')" style="min-width:56px;">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>
-              <span>Agenda</span>
-            </button>
-            <button type="button" class="sp-nav-item" data-pro-tab="cobros" onclick="SademyPP.switchProTab('cobros')" style="min-width:56px;">
+            <button type="button" class="sp-nav-item" data-pro-tab="cobros" onclick="SademyPP.switchProTab('cobros')" style="min-width:52px;">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"></rect><path d="M3 10h18M16 15h2"></path></svg>
               <span>Cobros</span>
             </button>
-            <button type="button" class="sp-nav-item active" data-pro-tab="perfil" onclick="SademyPP.switchProTab('perfil')" style="min-width:56px;">
+            <button type="button" class="sp-nav-item" data-pro-tab="suscripcion" onclick="SademyPP.switchProTab('suscripcion')" style="min-width:52px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <span>Plan</span>
+            </button>
+            <button type="button" class="sp-nav-item active" data-pro-tab="perfil" onclick="SademyPP.switchProTab('perfil')" style="min-width:52px;">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg>
               <span>Perfil</span>
             </button>
@@ -1766,11 +1813,44 @@
             </label>
             <div style="display:flex;flex-direction:column;gap:10px;">
               <button type="button" class="sp-btn-pill-green" style="min-height:46px;font-size:14px;" onclick="SademyPP.testCuentaWhatsApp()">Probar notificación por WhatsApp API</button>
+              <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;border-color:#F5A524;background:#FFF9EB;" onclick="SademyPP.openProPanel('suscripcion')"><span>Suscripción & Planes PRO</span><span id="sp-cuenta-plan-chip" class="sp-badge-gold">Plan PRO Destacado</span></button>
               <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="SademyPP.openProPanel('resumen')"><span>Panel del Profesional (Resumen & Guardia)</span><span>→</span></button>
               <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="SademyPP.openProPanel('perfil')"><span>Mi Perfil Profesional & Verificación</span><span>→</span></button>
               <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openProDashboardModal('crm', 'balance')"><span>CRM Finanzas & Facturas</span><span>→</span></button>
               <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openAdminBackofficeModal('whatsapp')"><span>Backoffice & WhatsApp Logs</span><span>→</span></button>
               <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openMyOrdersModal('activos')"><span>Mis Pedidos & Facturas</span><span>→</span></button>
+              <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openLegalModal('privacidad')"><span>Política de Privacidad, Términos & Datos ARCO</span><span>→</span></button>
+            </div>
+          </div>
+
+          <div class="sp-pub-card" style="padding:22px;border-radius:26px;grid-column:1 / -1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <div style="font-weight:800;font-size:18px;">Privacidad, Consentimientos & Derechos ARCO (Ley 25.326)</div>
+                <div style="font-size:13px;color:#5B6670;font-weight:600;margin-top:2px;">Controlá cómo procesamos tus datos personales, alertas y preferencias legales.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13px;" onclick="openLegalModal('privacidad')">Ver Política de Privacidad</button>
+                <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13px;" onclick="openLegalModal('terminos')">Ver Términos</button>
+                <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13px;" onclick="SademyLegal.exportUserData()">Descargar mis datos (JSON)</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#FAF7EA;border-radius:14px;border:1px solid #EFE9D3;font-size:13px;font-weight:700;cursor:pointer;">
+                <span>Alertas operativas WhatsApp</span>
+                <input type="checkbox" id="sp-privacy-wa-optin" checked onchange="SademyLegal.savePrivacyPreferences()" style="accent-color:#12795A;width:18px;height:18px;">
+              </label>
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#FAF7EA;border-radius:14px;border:1px solid #EFE9D3;font-size:13px;font-weight:700;cursor:pointer;">
+                <span>Novedades y descuentos PRO</span>
+                <input type="checkbox" id="sp-privacy-mkt-optin" onchange="SademyLegal.savePrivacyPreferences()" style="accent-color:#12795A;width:18px;height:18px;">
+              </label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#FAF7EA;border-radius:14px;border:1px solid #EFE9D3;font-size:13px;font-weight:700;">
+                <span>Cookies</span>
+                <select id="sp-privacy-cookies-select" onchange="SademyLegal.savePrivacyPreferences()" style="border:1px solid #DDD6BE;border-radius:10px;padding:4px 8px;font-size:12.5px;font-weight:700;background:#fff;">
+                  <option value="essential">Solo esenciales</option>
+                  <option value="analytics">Esenciales + Analítica</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -3401,7 +3481,7 @@
 
             <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.76rem; color: #64748B; cursor: pointer; text-align: left;">
               <input type="checkbox" id="reg-client-terms" required checked style="accent-color: #059669; margin-top: 2px;">
-              <span>Acepto los Términos de Servicio y la Política de Privacidad de Sademy Argentina.</span>
+              <span>Acepto los <a href="javascript:void(0)" onclick="event.preventDefault(); openLegalModal('terminos')" style="color:#047857;font-weight:700;text-decoration:underline;">Términos de Servicio</a> y la <a href="javascript:void(0)" onclick="event.preventDefault(); openLegalModal('privacidad')" style="color:#047857;font-weight:700;text-decoration:underline;">Política de Privacidad</a> de Sademy Argentina.</span>
             </label>
 
             <button type="submit" id="btn-reg-client-submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 0.92rem; font-weight: 700; border-radius: 12px; margin-top: 4px;">
@@ -3476,7 +3556,7 @@
 
             <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.76rem; color: #64748B; cursor: pointer; text-align: left;">
               <input type="checkbox" id="reg-pro-terms" required checked style="accent-color: var(--color-primary); margin-top: 2px;">
-              <span>Acepto los Términos de Servicio Sademy PRO y el compromiso de garantía técnica.</span>
+              <span>Acepto los <a href="javascript:void(0)" onclick="event.preventDefault(); openLegalModal('terminos')" style="color:#047857;font-weight:700;text-decoration:underline;">Términos Sademy PRO</a>, la <a href="javascript:void(0)" onclick="event.preventDefault(); openLegalModal('privacidad')" style="color:#047857;font-weight:700;text-decoration:underline;">Política de Privacidad</a> y el <a href="javascript:void(0)" onclick="event.preventDefault(); openLegalModal('garantia')" style="color:#047857;font-weight:700;text-decoration:underline;">compromiso de garantía técnica</a>.</span>
             </label>
 
             <button type="submit" id="btn-reg-pro-submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 0.92rem; font-weight: 700; border-radius: 12px; margin-top: 4px;">
@@ -4439,6 +4519,8 @@
           <textarea id="pro-quote-desc" class="form-control" rows="3" placeholder="Detallá los materiales, marcas normalizadas y garantía escrita...">Instalación bajo normas reglamentarias, herramientas homologadas y materiales normalizados. Garantía de 6 meses respaldada por Sademy.</textarea>
         </div>
 
+        <div id="pro-quote-quota-banner" style="margin-bottom: 12px; background: #FAF7EA; border: 1px solid #EFE9D3; border-radius: 12px; padding: 10px 14px; font-size: 0.8rem; color: #131B22; font-weight: 700;"></div>
+
         <div style="background-color: #ECFDF5; border: 1px solid var(--color-primary-border); border-radius: 12px; padding: 14px; font-size: 0.82rem; color: #065F46; line-height: 1.45; display: flex; align-items: flex-start; gap: 8px;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#065F46" stroke-width="2" style="flex-shrink: 0; margin-top: 1px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           <div><strong>Cobro 100% Protegido:</strong> Si el cliente acepta tu presupuesto, abonará a través de la custodia segura de Sademy. Al dar su conformidad al finalizar, el dinero se transferirá directamente a tu cuenta sin retenciones injustificadas.</div>
@@ -5009,10 +5091,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
 
-        <button type="button" onclick="showToast('Configuración', 'Ajustes de cuenta, notificaciones y privacidad.')" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border: none; background: transparent; cursor: pointer; border-bottom: 1px solid #F1ECE1; font-size: 0.95rem; font-weight: 600; color: #1A201C;">
+        <button type="button" onclick="closeAccountModal(); openLegalModal('privacidad');" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border: none; background: transparent; cursor: pointer; border-bottom: 1px solid #F1ECE1; font-size: 0.95rem; font-weight: 600; color: #1A201C;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            <span>Configuración</span>
+            <span>Privacidad, Términos y Datos ARCO</span>
           </div>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </button>
@@ -5270,6 +5352,9 @@
               </div>
             </div>
           </div>
+
+          <!-- SECCIÓN 3: FACTURACIÓN ELECTRÓNICA ARCA (PLAN CUADRILLA & EMPRESAS) -->
+          <div id="worker-inv-arca-box" style="margin-bottom: 18px;"></div>
 
           <!-- TARJETA LIVE PREVIEW ESTILO APPLE GLASS -->
           <div style="background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%); border: 1.5px solid #A7F3D0; border-radius: 14px; padding: 18px 22px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
@@ -5601,18 +5686,116 @@
       <div class="google-auth-footer">
         <span>Español (Latinoamérica)</span>
         <div>
-          <a href="javascript:void(0)" onclick="showToast('Google Identity', 'Acceso seguro verificado por Google Identity Services.')">Ayuda</a>
-          <a href="javascript:void(0)" onclick="showToast('Privacidad', 'Tus datos son procesados según la Ley 25.326.')">Privacidad</a>
-          <a href="javascript:void(0)" onclick="showToast('Condiciones', 'Servicio protegido por custodia financiera Sademy Escrow.')">Condiciones</a>
+          <a href="javascript:void(0)" onclick="openLegalModal('garantia')">Ayuda</a>
+          <a href="javascript:void(0)" onclick="openLegalModal('privacidad')">Privacidad</a>
+          <a href="javascript:void(0)" onclick="openLegalModal('terminos')">Condiciones</a>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- ========================================================================
+       MODAL: CENTRO LEGAL SADEMY (PRIVACIDAD LEY 25.326, TÉRMINOS Y GARANTÍA)
+       ======================================================================== -->
+  <div id="modal-legal-docs" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-legal-title">
+    <div class="modal-container" style="max-width: 820px; width: 95%; max-height: 90vh; display: flex; flex-direction: column; padding: 0; overflow: hidden; background: #FAF7EA; border-radius: 24px;">
+      <div class="modal-header" style="background: #131B22; color: #FFFFFF; padding: 18px 24px; border-bottom: 1px solid #2A3540;">
+        <div>
+          <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #F5A524; text-transform: uppercase;">Centro Legal & Transparencia · República Argentina</span>
+          <h3 id="modal-legal-title" style="margin: 4px 0 0; font-size: 1.25rem; font-weight: 800; color: #FFFFFF;">Política de Privacidad, Términos y Garantía Sademy</h3>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeLegalModal()" aria-label="Cerrar modal" style="color: #FFFFFF;">&times;</button>
+      </div>
+
+      <div class="sp-legal-tabs" role="tablist">
+        <button type="button" id="legal-tab-privacidad" class="sp-legal-tab-btn active" onclick="switchLegalTab('privacidad')">Política de Privacidad (Ley 25.326)</button>
+        <button type="button" id="legal-tab-terminos" class="sp-legal-tab-btn" onclick="switchLegalTab('terminos')">Términos y Condiciones</button>
+        <button type="button" id="legal-tab-garantia" class="sp-legal-tab-btn" onclick="switchLegalTab('garantia')">Garantía y Custodia Escrow</button>
+      </div>
+
+      <div class="modal-body sp-scroll-clean" style="padding: 20px 24px; overflow-y: auto; flex: 1;">
+        <!-- TAB PRIVACIDAD -->
+        <div id="legal-pane-privacidad">
+          <div class="sp-legal-section">
+            <h4>1. Responsable del Tratamiento y Alcance (Ley N° 25.326)</h4>
+            <p><strong>Sademy Servicios y Oficios</strong> (Villa María, Provincia de Córdoba, República Argentina · contacto legal: <strong>privacidad@sademy.com.ar</strong>) es responsable de las bases de datos personales recolectadas en este sitio web y aplicación PWA, en cumplimiento estricto de la <strong>Ley N° 25.326 de Protección de los Datos Personales</strong>, su Decreto Reglamentario 1558/2001 y las disposiciones de la Agencia de Acceso a la Información Pública (AAIP).</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>2. Datos que Recolectamos y Finalidad Legítima</h4>
+            <ul style="padding-left: 18px; margin: 6px 0;">
+              <li><strong>Clientes:</strong> nombre, correo electrónico, teléfono WhatsApp, dirección o barrio del servicio y registros de pagos en custodia, utilizados exclusivamente para coordinar presupuestos, emitir comprobantes y proteger la garantía técnica de 6 meses.</li>
+              <li><strong>Profesionales:</strong> nombre y apellido, DNI/CUIT, matrícula habilitante (COPIME, Ecogas, CACAAV, etc.), fotografía de validación e historial de trabajos y facturación, necesarios para validar identidad ante domicilios particulares.</li>
+              <li><strong>Operaciones y Mensajería:</strong> logs operativos de entrega por WhatsApp Cloud API y estado de custodia Escrow, sin lectura ni venta publicitaria de tus conversaciones privadas.</li>
+            </ul>
+          </div>
+          <div class="sp-legal-section">
+            <h4>3. Terceros Encargados y Seguridad</h4>
+            <p>Compartimos únicamente los datos mínimos indispensables con: <strong>Mercado Pago S.R.L.</strong> (procesamiento de custodia Escrow y suscripciones), <strong>Meta Platforms / WhatsApp Cloud API</strong> (alertas de pedidos y cambios de estado) y <strong>Google Identity Services</strong> (solo si elegís acceso con Google). Nunca vendemos, cedemos ni alquilamos tus datos a terceros con fines comerciales ajenos a Sademy. Las contraseñas se almacenan cifradas mediante <code>scrypt</code> con sal criptográfica individual.</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>4. Derechos ARCO y Gestión Directa de tu Privacidad</h4>
+            <p>El titular de los datos personales tiene la facultad de ejercer el derecho de <strong>Acceso, Rectificación, Actualización y Supresión</strong> en forma gratuita a intervalos no inferiores a seis meses (Art. 14 Ley 25.326). La AAIP es el órgano de control ante eventuales reclamos.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;">
+              <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13px;" onclick="SademyLegal.exportUserData()">Descargar mis datos (JSON ARCO)</button>
+              <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13px;" onclick="SademyLegal.savePrivacyPreferences(true)">Guardar consentimiento vigente</button>
+              <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13px;border-color:#DC2626;color:#DC2626;" onclick="SademyLegal.requestDataDeletion()">Solicitar supresión de datos</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB TÉRMINOS -->
+        <div id="legal-pane-terminos" style="display: none;">
+          <div class="sp-legal-section">
+            <h4>1. Naturaleza de la Plataforma e Intermediación</h4>
+            <p>Sademy opera como plataforma tecnológica de intermediación que conecta a usuarios solicitantes (Clientes) con prestadores técnicos independientes y cuadrillas matriculadas (Profesionales). Los Profesionales ejecutan las tareas por cuenta y orden propia sin relación de dependencia laboral con Sademy.</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>2. Régimen Económico, Suscripciones PRO y Comisiones</h4>
+            <ul style="padding-left: 18px; margin: 6px 0;">
+              <li><strong>Plan Inicial ($0/mes):</strong> comisión del <strong>15%</strong> por servicio cobrado dentro de la plataforma, límite de hasta <strong>3 presupuestos por mes</strong> y liberación estándar en 48 hs hábiles.</li>
+              <li><strong>PRO Destacado ($14.500/mes o $11.600/mes anual):</strong> comisión reducida al <strong>8%</strong>, presupuestos ilimitados, insignia dorada, prioridad en búsquedas, alertas prioritarias por WhatsApp, liberación en 2 hs hábiles y seguro de herramientas hasta $200.000.</li>
+              <li><strong>Cuadrilla & Empresas ($28.900/mes o $23.120/mes anual):</strong> comisión mínima del <strong>5%</strong>, gestión de hasta <strong>5 operarios matriculados</strong>, facturación electrónica ARCA integrada, cobertura de caución y ART ampliada hasta $500.000, acceso a licitaciones B2B de consorcios y ejecutivo VIP 24/7.</li>
+            </ul>
+            <p style="margin-top:8px;">Las suscripciones pueden cancelarse o modificarse en cualquier momento sin penalidad desde el Panel Profesional → Suscripción.</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>3. Reglas de Seguridad y Buena Fe</h4>
+            <p>Está prohibido compartir datos personales falsos, suplantar matrículas profesionales o eludir deliberadamente el sistema de custodia Escrow una vez establecido el contacto a través de Sademy. El incumplimiento habilita la suspensión preventiva de la cuenta.</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>4. Ley Aplicable y Defensa del Consumidor</h4>
+            <p>Estos Términos se rigen por las leyes de la República Argentina (incluyendo el Código Civil y Comercial y la Ley N° 24.240 de Defensa del Consumidor). Versión vigente: <strong>2026.10.01</strong>.</p>
+          </div>
+        </div>
+
+        <!-- TAB GARANTÍA -->
+        <div id="legal-pane-garantia" style="display: none;">
+          <div class="sp-legal-section">
+            <h4>1. Custodia Financiera Escrow y Liberación con PIN</h4>
+            <p>Todo pago realizado dentro de Sademy queda retenido en custodia segura hasta que el profesional finaliza la tarea y el cliente ingresa o confirma su <strong>PIN secreto de 4 dígitos</strong>. Ni el profesional ni terceros pueden retirar los fondos sin tu conformidad expresa.</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>2. Garantía Técnica Oficial de 6 Meses</h4>
+            <p>Todos los trabajos abonados dentro de la plataforma cuentan con <strong>6 meses de garantía sobre la mano de obra</strong> frente a defectos de instalación o fallas de ejecución directamente atribuibles al servicio prestado, respaldada por comprobante oficial emitible desde el portal.</p>
+          </div>
+          <div class="sp-legal-section">
+            <h4>3. Mediación, Disputas y Cobertura por Planes</h4>
+            <p>Si el trabajo no cumple las condiciones acordadas antes de entregar el PIN, podés abrir una disputa desde <strong>Mis Pedidos</strong> para retener la custodia mientras nuestro equipo técnico audita la orden en un plazo máximo de 48 hs hábiles. Los planes PRO y Cuadrilla incluyen además cobertura ampliada de herramientas y caución.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="background: #FFFFFF; border-top: 1px solid #EFE9D3; padding: 14px 24px; justify-content: space-between;">
+        <span style="font-size: 12px; font-weight: 700; color: #5B6670;">Versión Legal 2026.10.01 · Sademy Argentina</span>
+        <button type="button" class="sp-pc-btn verde" style="min-height: 42px; font-size: 14px;" onclick="closeLegalModal()">Entendido</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Lógica y funcionalidades interactivas -->
-  <script src="js/whatsapp.js?v=20261211_sademy"></script>
-  <script src="js/app.js?v=20261211_sademy"></script>
-  <script src="js/pixelperfect.js?v=20261214_trimslow"></script>
+  <script src="js/whatsapp.js?v=20261214_prod"></script>
+  <script src="js/app.js?v=20261214_prod"></script>
+  <script src="js/pixelperfect.js?v=20261214_prod"></script>
 
 </body>
 </html>

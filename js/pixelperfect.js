@@ -143,6 +143,12 @@ window.SademyPP = (function () {
     return String(name || 'PR').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
   }
 
+  function getProPlan(pro) {
+    const planId = (pro && pro.proPlan) || (pro && pro.id === 'pro-1' && typeof getActiveUserPlan === 'function' ? getActiveUserPlan().id : 'basic');
+    if (typeof getPlanConfig === 'function') return getPlanConfig(planId);
+    return { id: planId || 'basic', badgeLabel: 'Verificado', badgeClass: 'sp-badge-mint', searchBoostRank: 1 };
+  }
+
   function getProsWithDistance(cat) {
     const list = typeof PROFESSIONALS_DATA !== 'undefined' ? PROFESSIONALS_DATA : [];
     const u = getUserCoords();
@@ -151,15 +157,23 @@ window.SademyPP = (function () {
     return source.map(p => {
       const km = calcDistanceKm(u.lat, u.lng, p.lat || -32.4110, p.lng || -63.2420);
       const eta = Math.max(4, Math.round(km * 4.5));
+      const plan = getProPlan(p);
       return {
         ...p,
+        proPlan: plan.id,
+        planRank: plan.searchBoostRank || 1,
+        planBadgeLabel: plan.hasGoldBadge ? plan.badgeLabel : 'VERIFICADO',
+        planBadgeClass: plan.badgeClass || 'sp-badge-mint',
         distKm: km,
         distLabel: `${km.toFixed(1).replace('.', ',')} km`,
         etaMin: eta,
         numericPrice: parsePriceARS(p.priceHint),
         initials: getInitials(p.name)
       };
-    }).sort((a, b) => a.distKm - b.distKm);
+    }).sort((a, b) => {
+      if ((b.planRank || 1) !== (a.planRank || 1)) return (b.planRank || 1) - (a.planRank || 1);
+      return a.distKm - b.distKm;
+    });
   }
 
   function getFeaturedPros() {
@@ -391,7 +405,7 @@ window.SademyPP = (function () {
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;flex-wrap:wrap;">
               <span>${p.name}</span>
-              <span class="sp-badge-mint sp-mobile-only">${idx === 0 ? 'VERIFICADO' : 'PRO'}</span>
+              <span class="${p.planBadgeClass || 'sp-badge-mint'} sp-mobile-only">${p.planBadgeLabel || 'VERIFICADO'}</span>
             </div>
             <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">
               ${p.trade.split(' ')[0]} · ${p.rating.toFixed(1).replace('.', ',')} · ${p.completedJobs || 38} trabajos
@@ -400,7 +414,7 @@ window.SademyPP = (function () {
           <div class="sp-mobile-only" style="text-align:right;font-size:12px;font-weight:700;color:#12795A;flex-shrink:0;">${p.distLabel}</div>
         </div>
         <div class="sp-desktop-flex" style="margin-top:14px;gap:8px;flex-wrap:wrap;">
-          <span class="sp-badge-mint" style="font-size:11px;padding:4px 9px;">${idx === 1 ? 'PRO' : 'VERIFICADO'}</span>
+          <span class="${p.planBadgeClass || 'sp-badge-mint'}" style="font-size:11px;padding:4px 9px;">${p.planBadgeLabel || 'VERIFICADO'}</span>
           <span class="sp-badge-mint" style="font-size:11px;padding:4px 9px;background:#EFE9D3;color:#131B22;">${p.rating.toFixed(1).replace('.', ',')} · ${p.completedJobs || 38} trabajos · ${p.distLabel}</span>
         </div>
         <div class="sp-nearby-desc">${p.bio || 'Profesional matriculado disponible esta semana en Villa María.'}</div>
@@ -997,12 +1011,32 @@ window.SademyPP = (function () {
     if (sub) sub.textContent = o.summaryJob;
     if (amount) amount.textContent = formatARS(o.totalEscrow);
 
-    const digits = o.pin.split('');
     for (let i = 0; i < 4; i++) {
       const inp = document.getElementById(`sp-pin-digit-${i}`);
-      if (inp) inp.value = digits[i] || '';
+      if (inp) {
+        inp.value = '';
+        inp.classList.remove('is-last-active');
+      }
+    }
+    const secretBanner = document.getElementById('sp-comp-pin-secret-banner');
+    if (secretBanner) {
+      secretBanner.style.display = 'none';
+      secretBanner.textContent = '';
     }
     renderCompletedStars();
+  }
+
+  function toggleClientPinReveal() {
+    safeFeedback();
+    const banner = document.getElementById('sp-comp-pin-secret-banner');
+    if (!banner) return;
+    const isHidden = banner.style.display === 'none' || !banner.style.display;
+    if (isHidden) {
+      banner.style.display = 'block';
+      banner.innerHTML = `Tu PIN de cliente para liberar este trabajo es: <strong style="letter-spacing:3px;font-size:14px;">${state.activeOrder.pin}</strong>`;
+    } else {
+      banner.style.display = 'none';
+    }
   }
 
   function handlePinInput(idx, el) {
@@ -1058,7 +1092,7 @@ window.SademyPP = (function () {
     }
 
     if (entered !== state.activeOrder.pin) {
-      if (typeof showToast === 'function') showToast('PIN incorrecto', `El PIN de este trabajo es ${state.activeOrder.pin}.`);
+      if (typeof showToast === 'function') showToast('PIN incorrecto', 'El código ingresado no coincide. Revisá tu comprobante o tocá "Ver mi PIN".');
       return;
     }
 
@@ -1208,6 +1242,13 @@ window.SademyPP = (function () {
     const nm = document.getElementById('sp-pub-name');
     if (nm) nm.textContent = pro.name;
 
+    const badgeEl = document.getElementById('sp-pub-badge');
+    if (badgeEl) {
+      const pInfo = getProPlan(pro);
+      badgeEl.className = pInfo.badgeClass || 'sp-badge-mint';
+      badgeEl.textContent = pInfo.hasGoldBadge ? pInfo.badgeLabel.toUpperCase() : 'VERIFICADO';
+    }
+
     const tr = document.getElementById('sp-pub-trade');
     if (tr) tr.textContent = pro.trade;
 
@@ -1313,36 +1354,590 @@ window.SademyPP = (function () {
   }
 
   /* ========================================================================
-     PANEL & MI PERFIL DEL PROFESIONAL (MÓVIL 9 + PC 7 + PC 9)
+     PANEL & MI PERFIL DEL PROFESIONAL (MÓVIL 9 + PC 7 + PC 9 + PLANES)
      ======================================================================== */
+  function getActiveProPlanData() {
+    if (typeof getActiveUserPlan === 'function') return getActiveUserPlan();
+    return {
+      id: 'gold',
+      name: 'PRO Destacado',
+      badgeLabel: 'PRO Destacado',
+      badgeClass: 'sp-badge-gold',
+      monthlyPrice: 14500,
+      annualMonthlyPrice: 11600,
+      annualTotalPrice: 139200,
+      commissionPercent: 8,
+      commissionRate: 0.08,
+      maxQuotesPerMonth: null,
+      payoutSlaLabel: '2 hs hábiles (prioritario)',
+      hasGoldBadge: true,
+      priorityWhatsApp: true,
+      toolInsuranceArs: 200000,
+      toolInsuranceLabel: 'Seguro herramientas hasta $200.000',
+      teamLimit: 1,
+      arcaInvoicing: false,
+      b2bTenders: false,
+      vipSupport: false
+    };
+  }
+
+  function getProTeamMembers() {
+    if (typeof appState !== 'undefined' && appState.currentUser && Array.isArray(appState.currentUser.proTeamMembers)) {
+      return appState.currentUser.proTeamMembers;
+    }
+    if (typeof appState !== 'undefined' && Array.isArray(appState.proTeamMembers)) {
+      return appState.proTeamMembers;
+    }
+    return [];
+  }
+
+  function setProTeamMembers(members) {
+    if (typeof appState === 'undefined') return;
+    appState.proTeamMembers = members;
+    if (appState.currentUser) appState.currentUser.proTeamMembers = members;
+    if (typeof saveAppState === 'function') saveAppState();
+  }
+
+  function getSubmittedB2BBids() {
+    if (typeof appState !== 'undefined' && Array.isArray(appState.b2bBids)) return appState.b2bBids;
+    return [];
+  }
+
   function openProPanel(initialTab) {
-    state.proPanel.activeTab = initialTab || (window.innerWidth < 768 ? 'perfil' : 'resumen');
+    state.proPanel.activeTab = initialTab || 'resumen';
     goScreen('pro-panel');
   }
 
   function switchProTab(tab) {
     safeFeedback();
-    if (['solicitudes', 'agenda', 'cobros', 'clientes'].includes(tab)) {
-      if (window.innerWidth >= 768 && typeof openProDashboardModal === 'function') {
-        const mapTab = { solicitudes: 'oportunidades', agenda: 'crm', cobros: 'billetera', clientes: 'crm' };
-        openProDashboardModal(mapTab[tab] || 'crm', tab === 'cobros' ? 'balance' : 'clients');
-        return;
-      }
-      state.proPanel.activeTab = 'resumen';
-      renderProPanel();
+    state.proPanel.activeTab = tab || 'resumen';
+    renderProPanel();
+  }
+
+  function togglePriorityWhatsAppAlerts() {
+    safeFeedback();
+    const plan = getActiveProPlanData();
+    if (!plan.priorityWhatsApp) {
       if (typeof showToast === 'function') {
-        const labels = { solicitudes: 'Solicitudes programadas', agenda: 'Agenda de visitas', cobros: 'Cobros en custodia', clientes: 'Mis clientes' };
-        showToast(labels[tab] || 'Panel Pro', 'Mostrando resumen actualizado en vivo.');
+        showToast('Función PRO Destacado', 'Activá PRO Destacado para recibir alertas instantáneas prioritarias por WhatsApp.');
       }
+      switchProTab('suscripcion');
       return;
     }
-    state.proPanel.activeTab = tab;
+    const next = !(typeof appState !== 'undefined' && appState.currentUser && appState.currentUser.priorityWhatsAppAlerts === false ? false : true);
+    const toggled = typeof appState !== 'undefined' && appState.currentUser ? !appState.currentUser.priorityWhatsAppAlerts : !state.proPanel.priorityWa;
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      appState.currentUser.priorityWhatsAppAlerts = toggled;
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+    state.proPanel.priorityWa = toggled;
+    fetch('/api/professionals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+        email: typeof appState !== 'undefined' ? appState.currentUser?.email : null,
+        priorityWhatsAppAlerts: toggled
+      })
+    }).catch(() => {});
     renderProPanel();
+    if (typeof showToast === 'function') {
+      showToast(toggled ? 'WhatsApp Prioritario Activado' : 'WhatsApp Prioritario Pausado', toggled ? 'Vas a recibir alertas antes que los planes gratuitos.' : 'Pausaste temporalmente tus alertas prioritarias.');
+    }
+  }
+
+  async function sendPriorityWhatsAppTest() {
+    safeFeedback();
+    const plan = getActiveProPlanData();
+    if (!plan.priorityWhatsApp) {
+      switchProTab('suscripcion');
+      return;
+    }
+    const phone = localStorage.getItem('sademy_user_wa_phone') || '5493534000000';
+    if (window.SademyWhatsApp) {
+      const res = await window.SademyWhatsApp.send({
+        to: phone,
+        templateName: '3p_direct_integration_test_template',
+        languageCode: 'en_US',
+        event: 'pro_priority_alert'
+      });
+      if (typeof showToast === 'function') {
+        showToast(res.success ? 'Alerta prioritaria enviada' : 'WhatsApp Cloud API', res.success ? `Alerta prioritaria enviada a +${res.to}.` : (res.error || 'Configurá tu número en Cuenta para probar envío real.'));
+      }
+    }
+  }
+
+  async function addProTeamMember() {
+    safeFeedback();
+    const plan = getActiveProPlanData();
+    if (plan.teamLimit <= 1) {
+      switchProTab('suscripcion');
+      return;
+    }
+    const members = getProTeamMembers();
+    if (members.length >= plan.teamLimit) {
+      if (typeof showToast === 'function') showToast('Límite de cuadrilla', `Tu plan permite hasta ${plan.teamLimit} operarios matriculados.`);
+      return;
+    }
+    const name = document.getElementById('sp-team-name')?.value.trim();
+    const dni = document.getElementById('sp-team-dni')?.value.trim();
+    const matricula = document.getElementById('sp-team-matricula')?.value.trim() || 'MAT-EN-TRAMITE';
+    const specialty = document.getElementById('sp-team-specialty')?.value.trim() || 'Operario Técnico';
+    if (!name || !dni) {
+      if (typeof showToast === 'function') showToast('Campos obligatorios', 'Ingresá nombre y DNI del operario.');
+      return;
+    }
+    let created = { id: `op-${Date.now().toString(36)}`, name, dni, matricula, specialty, verified: true };
+    try {
+      const res = await fetch('/api/professionals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'team-add',
+          userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+          email: typeof appState !== 'undefined' ? appState.currentUser?.email : null,
+          proPlan: plan.id,
+          member: created
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.teamMembers)) {
+          setProTeamMembers(data.teamMembers);
+          renderProPanel();
+          if (typeof playSuccessChime === 'function') playSuccessChime();
+          if (typeof showToast === 'function') showToast('Operario sumado', `${name} ya integra tu cuadrilla verificada.`);
+          return;
+        }
+      }
+    } catch (_) {}
+    setProTeamMembers([...members, created]);
+    renderProPanel();
+    if (typeof showToast === 'function') showToast('Operario sumado', `${name} ya integra tu cuadrilla (${members.length + 1}/${plan.teamLimit}).`);
+  }
+
+  async function removeProTeamMember(memberId) {
+    safeFeedback();
+    const next = getProTeamMembers().filter(m => m.id !== memberId);
+    setProTeamMembers(next);
+    try {
+      await fetch('/api/professionals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'team-remove',
+          memberId,
+          userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+          email: typeof appState !== 'undefined' ? appState.currentUser?.email : null
+        })
+      });
+    } catch (_) {}
+    renderProPanel();
+    if (typeof showToast === 'function') showToast('Cuadrilla actualizada', 'Operario desvinculado de tu equipo.');
+  }
+
+  async function submitB2BBid(tenderId, tenderTitle, defaultBudget) {
+    safeFeedback();
+    const plan = getActiveProPlanData();
+    if (!plan.b2bTenders) {
+      switchProTab('suscripcion');
+      return;
+    }
+    const existing = getSubmittedB2BBids();
+    if (existing.some(b => b.tenderId === tenderId)) {
+      if (typeof showToast === 'function') showToast('Propuesta ya enviada', 'El consorcio ya recibió tu oferta para esta licitación.');
+      return;
+    }
+    const bid = {
+      id: `BID-${Date.now().toString(36).toUpperCase()}`,
+      tenderId,
+      tenderTitle,
+      budget: defaultBudget,
+      createdAt: new Date().toLocaleDateString('es-AR')
+    };
+    try {
+      await fetch('/api/enterprise/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit-bid',
+          tenderId,
+          tenderTitle,
+          budget: defaultBudget,
+          proPlan: plan.id,
+          userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+          proName: typeof appState !== 'undefined' ? appState.currentUser?.name : 'Marcos R.'
+        })
+      });
+    } catch (_) {}
+    if (typeof appState !== 'undefined') {
+      if (!Array.isArray(appState.b2bBids)) appState.b2bBids = [];
+      appState.b2bBids.unshift(bid);
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+    renderProPanel();
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') showToast('Licitación B2B postulada', `Enviaste propuesta corporativa por ${formatARS(defaultBudget)} (${tenderTitle}).`);
+  }
+
+  function renderProSolicitudesSubview(plan, usedQuotes) {
+    const el = document.getElementById('sp-pro-view-solicitudes');
+    if (!el) return;
+    const quotaPercent = plan.maxQuotesPerMonth ? Math.min(100, Math.round((usedQuotes / plan.maxQuotesPerMonth) * 100)) : 100;
+    const waActive = plan.priorityWhatsApp && (typeof appState === 'undefined' || appState.currentUser?.priorityWhatsAppAlerts !== false);
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">Bandeja de Oportunidades · Comisión actual ${plan.commissionPercent}%</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Solicitudes disponibles</h1>
+        </div>
+        <span class="${plan.badgeClass}">${plan.name}</span>
+      </div>
+
+      <div class="sp-pro-box" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;font-size:16px;">Cuota mensual de presupuestos</div>
+            <div style="font-size:13px;color:#5B6670;font-weight:600;margin-top:2px;">
+              ${plan.maxQuotesPerMonth === null ? `Tenés <strong>presupuestos ilimitados</strong> en tu plan ${plan.name}.` : `Usaste <strong>${usedQuotes} de ${plan.maxQuotesPerMonth} presupuestos</strong> incluidos en ${plan.name}.`}
+            </div>
+          </div>
+          ${plan.maxQuotesPerMonth !== null ? `<button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13px;" onclick="SademyPP.switchProTab('suscripcion')">Pasar a ilimitados →</button>` : '<span class="sp-badge-mint">ILIMITADOS</span>'}
+        </div>
+        <div class="sp-rating-bar" style="margin-top:10px;height:8px;display:block;"><i style="width:${quotaPercent}%;background:${plan.maxQuotesPerMonth && usedQuotes >= plan.maxQuotesPerMonth ? '#DC2626' : '#12795A'}"></i></div>
+      </div>
+
+      <div class="sp-pro-box" style="margin-top:14px;${plan.priorityWhatsApp ? 'border-color:#12795A;background:#F5FCF9;' : 'background:#FFF9EB;border-style:dashed;border-color:#F5A524;'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;font-size:16px;">Alertas instantáneas prioritarias por WhatsApp</div>
+            <div style="font-size:13px;color:#5B6670;font-weight:600;margin-top:2px;">
+              ${plan.priorityWhatsApp ? 'Recibís pedidos urgentes y programados segundos antes que los perfiles gratuitos.' : 'Exclusivo de PRO Destacado y Cuadrilla & Empresas.'}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${plan.priorityWhatsApp ? `
+              <button type="button" class="sp-pc-btn" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.togglePriorityWhatsAppAlerts()">${waActive ? 'Activas ✓ (Pausar)' : 'Activar alertas'}</button>
+              <button type="button" class="sp-pc-btn verde" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.sendPriorityWhatsAppTest()">Enviar prueba WA</button>
+            ` : `
+              <button type="button" class="sp-pc-btn" style="background:#131B22;color:#fff;min-height:38px;font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Desbloquear en PRO →</button>
+            `}
+          </div>
+        </div>
+      </div>
+
+      <div class="sp-pro-box" style="margin-top:14px;">
+        <h2 style="margin:0 0 12px;font-size:19px;font-weight:800;">Pedidos en tu zona para cotizar</h2>
+        ${orders.slice(0, 4).map((o, idx) => `
+          <div class="sp-pro-row ${idx === 0 ? 'first' : ''}">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;font-size:15px;">${o.title}</div>
+              <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">${o.address || 'Villa María'} · ${o.status || 'Abierto'}</div>
+            </div>
+            <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13px;padding:0 16px;" onclick="openProQuoteModal('${o.id}', '${String(o.title || '').replace(/'/g, '')}')">Presupuestar</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderProAgendaSubview(plan) {
+    const el = document.getElementById('sp-pro-view-agenda');
+    if (!el) return;
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">Turnos confirmados y visitas técnicas</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Agenda semanal</h1>
+        </div>
+        <button type="button" class="sp-pc-btn verde" style="min-height:42px;font-size:13.5px;" onclick="openWorkerCreateInvoiceModal()">+ Emitir Factura</button>
+      </div>
+      <div class="sp-pro-box" style="margin-top:14px;">
+        <div class="sp-pro-row first">
+          <div style="flex:1;"><div style="font-weight:800;">Hoy · 16:00 a 18:00 hs</div><div style="font-size:13px;color:#5B6670;">Instalación luminarias LED · B° Centro · Custodia confirmada</div></div>
+          <span class="sp-badge-mint">Confirmado</span>
+        </div>
+        <div class="sp-pro-row">
+          <div style="flex:1;"><div style="font-weight:800;">Mañana · 09:00 a 11:00 hs</div><div style="font-size:13px;color:#5B6670;">Cambio de disyuntor y térmica · Consorcio Belgrano</div></div>
+          <span class="sp-badge-mint">Confirmado</span>
+        </div>
+        <div class="sp-pro-row">
+          <div style="flex:1;"><div style="font-weight:800;">Guardia Urgencias 24h</div><div style="font-size:13px;color:#5B6670;">Estado actual: ${state.proPanel.guardia ? 'Disponible ahora' : 'Pausada'} · Comisión ${plan.commissionPercent}%</div></div>
+          <button type="button" class="sp-pc-btn" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.toggleProGuardia()">${state.proPanel.guardia ? 'Pausar' : 'Activar'}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProCobrosSubview(plan) {
+    const el = document.getElementById('sp-pro-view-cobros');
+    if (!el) return;
+    const gross = state.proPanel.withdrawable;
+    const fee = Math.round(gross * plan.commissionRate);
+    const net = Math.max(0, gross - fee);
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">Billetera Escrow · Plan ${plan.name}</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Cobros y Cobertura</h1>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="sp-pc-btn" style="min-height:42px;font-size:13px;" onclick="openProDashboardModal('crm', 'balance')">CRM Finanzas</button>
+          <button type="button" class="sp-pc-btn verde" style="min-height:42px;font-size:13px;" onclick="openWorkerCreateInvoiceModal()">${plan.arcaInvoicing ? 'Emitir Factura ARCA' : 'Emitir Comprobante'}</button>
+        </div>
+      </div>
+
+      <div class="sp-pro-two-cols" style="margin-top:14px;">
+        <div class="sp-pro-box">
+          <div style="font-size:12px;font-weight:800;color:#5B6670;text-transform:uppercase;">Liquidación de saldo disponible</div>
+          <div style="font-size:32px;font-weight:800;margin:6px 0;">${formatARS(net)} <span style="font-size:13px;font-weight:700;color:#12795A;">Neto a transferir</span></div>
+          <div style="background:#FAF7EA;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;"><span>Bruto liberado por clientes</span><b>${formatARS(gross)}</b></div>
+            <div style="display:flex;justify-content:space-between;color:#5B6670;"><span>Comisión Sademy (${plan.commissionPercent}% · ${plan.name})</span><b>-${formatARS(fee)}</b></div>
+            <div style="display:flex;justify-content:space-between;color:#0C5E45;border-top:1px solid #E5DFCA;padding-top:6px;"><span>Plazo de acreditación</span><b>${plan.payoutSlaLabel}</b></div>
+          </div>
+          <button type="button" class="sp-btn-pill-green" style="margin-top:14px;" onclick="SademyPP.withdrawProPanel()">Transferir ahora (${plan.payoutSlaLabel})</button>
+        </div>
+
+        <div class="sp-pro-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h2 style="margin:0;font-size:18px;font-weight:800;">Seguro y Facturación Fiscal</h2>
+            <span class="${plan.badgeClass}">${plan.commissionPercent}% comisión</span>
+          </div>
+          <div class="sp-pro-row first" style="margin-top:10px;">
+            <div style="flex:1;">
+              <div style="font-weight:800;font-size:14.5px;">Cobertura de herramientas y caución</div>
+              <div style="font-size:12.5px;color:#5B6670;font-weight:600;">${plan.toolInsuranceLabel}</div>
+            </div>
+            <span class="${plan.toolInsuranceArs > 0 ? 'sp-badge-mint' : 'sp-badge-warn'}">${plan.toolInsuranceArs > 0 ? 'ACTIVO' : 'No incluido'}</span>
+          </div>
+          <div class="sp-pro-row">
+            <div style="flex:1;">
+              <div style="font-weight:800;font-size:14.5px;">Facturación Electrónica ARCA (CAE)</div>
+              <div style="font-size:12.5px;color:#5B6670;font-weight:600;">${plan.arcaInvoicing ? 'Emisión automática Factura A/B/C habilitada' : 'Disponible en Cuadrilla & Empresas'}</div>
+            </div>
+            ${plan.arcaInvoicing ? '<span class="sp-badge-platinum">ACTIVA</span>' : `<button type="button" class="sp-sec-link" onclick="SademyPP.switchProTab('suscripcion')">Activar</button>`}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProClientesSubview(plan) {
+    const el = document.getElementById('sp-pro-view-clientes');
+    if (!el) return;
+    const team = getProTeamMembers();
+    const bids = getSubmittedB2BBids();
+    const clients = (typeof appState !== 'undefined' && Array.isArray(appState.proCrmClients)) ? appState.proCrmClients.slice(0, 4) : [];
+
+    const tenders = [
+      { id: 'LIC-VM-01', title: 'Abono mensual mantenimiento eléctrico Consorcio Torre Belgrano', budget: 185000, units: '24 departamentos' },
+      { id: 'LIC-VM-02', title: 'Adecuación de tableros y luces de emergencia Edificio Centro III', budget: 310000, units: 'Consorcio corporativo' }
+    ];
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">CRM de Clientes, Cuadrilla de Operarios y Consorcios</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Clientes y Cuadrilla</h1>
+        </div>
+        <span class="${plan.badgeClass}">${plan.name}</span>
+      </div>
+
+      <!-- Módulo Cuadrilla (hasta 5 operarios en Plan Cuadrilla & Empresas) -->
+      <div class="sp-pro-box" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;font-size:19px;font-weight:800;">Mi Cuadrilla de Operarios (${team.length}/${plan.teamLimit})</h2>
+            <div style="font-size:13px;color:#5B6670;font-weight:600;">Sumá operarios matriculados para delegar trabajos y facturar bajo tu empresa.</div>
+          </div>
+          ${plan.teamLimit > 1 ? '<span class="sp-badge-platinum">HASTA 5 OPERARIOS</span>' : '<span class="sp-badge-warn">CUENTA INDIVIDUAL</span>'}
+        </div>
+
+        ${plan.teamLimit > 1 ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;">
+            <input id="sp-team-name" type="text" placeholder="Nombre del operario *" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+            <input id="sp-team-dni" type="text" placeholder="DNI / CUIL *" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+            <input id="sp-team-matricula" type="text" placeholder="Matrícula (ej. MAT-104)" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+            <input id="sp-team-specialty" type="text" placeholder="Especialidad" value="Electricista Auxiliar" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+            <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13.5px;" onclick="SademyPP.addProTeamMember()">+ Agregar operario</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${team.length === 0 ? '<div style="font-size:13px;color:#5B6670;">Todavía no agregaste operarios. Podés sumar hasta 5 técnicos matriculados.</div>' : team.map(m => `
+              <div class="sp-team-member-card">
+                <div>
+                  <div style="font-weight:800;font-size:14.5px;">${m.name} <span class="sp-badge-mint">${m.matricula}</span></div>
+                  <div style="font-size:12.5px;color:#5B6670;font-weight:600;">DNI ${m.dni} · ${m.specialty}</div>
+                </div>
+                <button type="button" class="sp-pc-btn" style="min-height:34px;font-size:12px;color:#DC2626;border-color:#FCA5A5;" onclick="SademyPP.removeProTeamMember('${m.id}')">Quitar</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="sp-lock-banner">
+            <div>
+              <strong style="font-size:14.5px;">Gestión de hasta 5 operarios matriculados</strong>
+              <div style="font-size:13px;color:#5B6670;margin-top:2px;">Disponible con el Plan Cuadrilla & Empresas ($28.900/mes) junto con comisión mínima del 5%.</div>
+            </div>
+            <button type="button" class="sp-pc-btn" style="background:#131B22;color:#fff;min-height:40px;font-size:13px;" onclick="SademyPP.switchProTab('suscripcion')">Activar Cuadrilla →</button>
+          </div>
+        `}
+      </div>
+
+      <!-- Licitaciones B2B & Soporte VIP -->
+      <div class="sp-pro-two-cols" style="margin-top:14px;">
+        <div class="sp-pro-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;font-size:18px;font-weight:800;">Licitaciones B2B y Consorcios</h2>
+            ${plan.b2bTenders ? '<span class="sp-badge-platinum">ACCESO TOTAL</span>' : '<span class="sp-badge-warn">PLAN EMPRESAS</span>'}
+          </div>
+          ${tenders.map((t, i) => {
+            const bidSent = bids.some(b => b.tenderId === t.id);
+            return `
+              <div class="sp-pro-row ${i === 0 ? 'first' : ''}">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:800;font-size:14px;">${t.title}</div>
+                  <div style="font-size:12px;color:#5B6670;font-weight:600;">${t.units} · Presupuesto ref. ${formatARS(t.budget)}</div>
+                </div>
+                ${plan.b2bTenders
+                  ? `<button type="button" class="sp-pc-btn ${bidSent ? '' : 'verde'}" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.submitB2BBid('${t.id}', '${t.title}', ${t.budget})">${bidSent ? 'Postulado ✓' : 'Postular cuadrilla'}</button>`
+                  : `<button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Desbloquear</button>`}
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="sp-pro-box">
+          <h2 style="margin:0 0 10px;font-size:18px;font-weight:800;">Soporte VIP 24/7 y Ejecutivo</h2>
+          ${plan.vipSupport ? `
+            <div style="background:#DDF3EA;border-radius:16px;padding:14px;">
+              <div style="font-size:11px;font-weight:800;color:#0C5E45;">EJECUTIVO DE CUENTAS ASIGNADO</div>
+              <div style="font-size:16px;font-weight:800;margin-top:4px;">Lic. Sofía Méndez · Soporte VIP 24/7</div>
+              <div style="font-size:13px;color:#0C5E45;font-weight:600;margin-top:2px;">Atención prioritaria para licitaciones, CAE ARCA y altas de operarios.</div>
+              <button type="button" class="sp-pc-btn verde" style="margin-top:10px;min-height:38px;font-size:13px;" onclick="openChatModal('Ejecutivo VIP Sademy (Sofía Méndez)')">Chatear con mi ejecutivo →</button>
+            </div>
+          ` : `
+            <div class="sp-lock-banner">
+              <div style="font-size:13px;font-weight:600;">El ejecutivo de cuentas asignado y soporte VIP 24/7 están incluidos en Cuadrilla & Empresas.</div>
+              <button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Ver Plan →</button>
+            </div>
+          `}
+          <h3 style="margin:14px 0 8px;font-size:15px;font-weight:800;">Últimos clientes atendidos</h3>
+          ${clients.length === 0 ? '<div style="font-size:13px;color:#5B6670;">Sin clientes registrados aún.</div>' : clients.map((c, idx) => `
+            <div class="sp-pro-row ${idx === 0 ? 'first' : ''}">
+              <div style="flex:1;"><div style="font-weight:800;font-size:14px;">${c.name}</div><div style="font-size:12px;color:#5B6670;">${c.zone || c.address || 'Villa María'}</div></div>
+              <span style="font-size:12.5px;font-weight:800;color:#12795A;">${formatARS(c.totalSpent || 25000)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProSuscripcionSubview(plan, usedQuotes) {
+    const el = document.getElementById('sp-pro-view-suscripcion');
+    if (!el) return;
+    const annual = typeof isAnnualBilling !== 'undefined' && isAnnualBilling;
+    const plansMap = (typeof SADEMY_PLANS !== 'undefined') ? SADEMY_PLANS : null;
+    if (!plansMap) return;
+
+    const exampleGross = 100000;
+    const exampleNet = exampleGross - Math.round(exampleGross * plan.commissionRate);
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">Membresías Sademy PRO · Cancelás cuando quieras</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Tu Suscripción y Extras</h1>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;background:#FFFFFF;border:1.5px solid #131B22;border-radius:999px;padding:4px;">
+          <button type="button" onclick="toggleSubscriptionBillingCycle(false)" style="border:0;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;cursor:pointer;background:${!annual ? '#131B22' : 'transparent'};color:${!annual ? '#fff' : '#131B22'};">Mensual</button>
+          <button type="button" onclick="toggleSubscriptionBillingCycle(true)" style="border:0;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;cursor:pointer;background:${annual ? '#12795A' : 'transparent'};color:${annual ? '#fff' : '#131B22'};">Anual · 20% OFF</button>
+        </div>
+      </div>
+
+      <!-- Resumen del plan actual y extras activos -->
+      <div class="sp-pro-box" style="margin-top:14px;background:#131B22;color:#FFFFFF;border-color:#131B22;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div>
+            <span style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#F5A524;">PLAN ACTIVO ACTUAL (${annual ? 'FACTURACIÓN ANUAL' : 'FACTURACIÓN MENSUAL'})</span>
+            <h2 style="margin:4px 0 4px;font-size:24px;font-weight:800;color:#FFFFFF;">${plan.name} · Comisión ${plan.commissionPercent}%</h2>
+            <p style="margin:0;font-size:13.5px;color:#C9D1D6;font-weight:500;">
+              En $100.000 facturados te quedan <strong>${formatARS(exampleNet)}</strong> limpios · Presupuestos: <strong>${plan.maxQuotesPerMonth === null ? 'Ilimitados' : `${usedQuotes}/${plan.maxQuotesPerMonth} usados`}</strong> · Liberación: <strong>${plan.payoutSlaLabel}</strong>
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="sp-badge-mint">${plan.toolInsuranceLabel}</span>
+            ${plan.arcaInvoicing ? '<span class="sp-badge-gold">ARCA + 5 Operarios + B2B</span>' : ''}
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Tarjetas interactivas de planes -->
+      <div class="sp-sub-grid" style="margin-top:16px;">
+        ${['basic', 'gold', 'platinum'].map(pid => {
+          const item = plansMap[pid];
+          const isCurrent = plan.id === pid;
+          const isPop = pid === 'gold';
+          const priceShown = annual ? item.annualMonthlyPrice : item.monthlyPrice;
+          const featuresList = pid === 'basic'
+            ? [
+                { text: 'Comisión del 15% por trabajo cerrado', ok: true },
+                { text: 'Hasta 3 presupuestos por mes', ok: true },
+                { text: 'Liberación de fondos en 48 hs', ok: true },
+                { text: 'Alertas prioritarias por WhatsApp', ok: false },
+                { text: 'Insignia dorada PRO y prioridad', ok: false },
+                { text: 'Operarios múltiples y ARCA', ok: false }
+              ]
+            : pid === 'gold'
+              ? [
+                  { text: 'Comisión reducida al 8%', ok: true },
+                  { text: 'Presupuestos ILIMITADOS', ok: true },
+                  { text: 'Insignia Dorada + prioridad búsqueda', ok: true },
+                  { text: 'Alertas prioritarias por WhatsApp', ok: true },
+                  { text: 'Liberación acelerada en 2 hs', ok: true },
+                  { text: 'Seguro herramientas hasta $200.000', ok: true }
+                ]
+              : [
+                  { text: 'Comisión mínima del 5%', ok: true },
+                  { text: 'Hasta 5 operarios matriculados', ok: true },
+                  { text: 'Facturación electrónica ARCA integrada', ok: true },
+                  { text: 'Seguro caución + ART ($500.000)', ok: true },
+                  { text: 'Licitaciones B2B y consorcios', ok: true },
+                  { text: 'Soporte VIP 24/7 + ejecutivo asignado', ok: true }
+                ];
+          return `
+            <div class="sp-sub-card ${isPop ? 'is-popular' : ''} ${isCurrent ? 'is-current' : ''}">
+              ${isPop ? '<div class="sp-sub-ribbon">MÁS ELEGIDO · 84% PROS</div>' : ''}
+              <div>
+                <div style="font-size:18px;font-weight:800;">${item.name}</div>
+                <div style="margin-top:6px;display:flex;align-items:baseline;gap:4px;">
+                  <span style="font-size:28px;font-weight:800;letter-spacing:-0.03em;">${formatARS(priceShown)}</span>
+                  <span style="font-size:12.5px;color:#5B6670;font-weight:700;">/ mes${annual && priceShown > 0 ? ' (anual)' : ''}</span>
+                </div>
+                <div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#0C5E45;">Comisión ${item.commissionPercent}% por servicio</div>
+              </div>
+              <ul class="sp-sub-feat-list">
+                ${featuresList.map(f => `<li class="${f.ok ? '' : 'is-locked'}"><span>${f.ok ? '✓' : '✕'}</span><span>${f.text}</span></li>`).join('')}
+              </ul>
+              <button type="button" id="sp-sub-btn-${pid}" class="${isCurrent ? 'sp-btn-pill-outline' : (isPop ? 'sp-btn-pill-green' : 'sp-btn-pill-dark')}" style="margin-top:auto;min-height:46px;font-size:14px;" onclick="selectProSubscription('${pid}')">
+                ${isCurrent ? 'Plan Activo Actual ✓' : `Activar ${item.name}`}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
   }
 
   function renderProPanel() {
     const p = state.proPanel;
-    const isProfile = p.activeTab === 'perfil';
+    const plan = getActiveProPlanData();
+    const usedQuotes = typeof appState !== 'undefined' && appState.currentUser && typeof appState.currentUser.proQuotesUsedThisMonth === 'number'
+      ? appState.currentUser.proQuotesUsedThisMonth
+      : (typeof appState !== 'undefined' ? (Number(appState.proQuotesUsedThisMonth) || 0) : 0);
 
     document.querySelectorAll('[data-pro-tab]').forEach(btn => {
       const isMatch = btn.dataset.proTab === p.activeTab;
@@ -1350,10 +1945,42 @@ window.SademyPP = (function () {
       btn.classList.toggle('active', isMatch);
     });
 
-    const vRes = document.getElementById('sp-pro-view-resumen');
-    const vPerf = document.getElementById('sp-pro-view-perfil');
-    if (vRes) vRes.style.display = isProfile ? 'none' : 'flex';
-    if (vPerf) vPerf.style.display = isProfile ? 'flex' : 'none';
+    const views = ['resumen', 'solicitudes', 'agenda', 'cobros', 'clientes', 'suscripcion', 'perfil'];
+    views.forEach(v => {
+      const el = document.getElementById(`sp-pro-view-${v}`);
+      if (el) el.style.display = p.activeTab === v ? 'flex' : 'none';
+    });
+
+    // Sincronizar badges de plan en sidebar, móvil y resumen
+    const sideBadge = document.getElementById('sp-pro-sidebar-plan-badge');
+    if (sideBadge) {
+      sideBadge.textContent = plan.id === 'basic' ? 'INICIAL' : (plan.id === 'gold' ? 'PRO' : 'EMPRESA');
+      sideBadge.style.background = plan.id === 'platinum' ? '#12795A' : (plan.id === 'gold' ? '#F5A524' : '#64748B');
+      sideBadge.style.color = plan.id === 'gold' ? '#131B22' : '#FFFFFF';
+    }
+    const mobPill = document.getElementById('sp-pro-mob-plan-pill');
+    if (mobPill) {
+      mobPill.className = plan.badgeClass;
+      mobPill.textContent = plan.badgeLabel;
+    }
+    const statusBadge = document.getElementById('sp-pro-plan-status-badge');
+    if (statusBadge) {
+      statusBadge.className = plan.badgeClass;
+      statusBadge.textContent = `${plan.name} · ${plan.commissionPercent}%`;
+    }
+    const quotaPill = document.getElementById('sp-pro-quote-quota-pill');
+    if (quotaPill) {
+      quotaPill.textContent = plan.maxQuotesPerMonth === null ? 'Presupuestos ilimitados' : `${usedQuotes}/${plan.maxQuotesPerMonth} presupuestos mes`;
+    }
+    const slaSpan = document.getElementById('sp-pro-resumen-sla');
+    if (slaSpan) slaSpan.textContent = plan.payoutSlaLabel;
+    const summaryBox = document.getElementById('sp-pro-resumen-plan-summary');
+    if (summaryBox) {
+      summaryBox.innerHTML = `
+        <span style="font-size:12.5px;font-weight:700;color:#131B22;">Comisión actual: <strong>${plan.commissionPercent}%</strong> · ${plan.toolInsuranceLabel}</span>
+        <button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Cambiar / ver extras →</button>
+      `;
+    }
 
     // Guardia toggle state
     const gBtn = document.getElementById('sp-pro-guardia-btn');
@@ -1377,6 +2004,13 @@ window.SademyPP = (function () {
 
     const withdrawEl = document.getElementById('sp-pro-withdrawable');
     if (withdrawEl) withdrawEl.textContent = formatARS(p.withdrawable);
+
+    // Render subviews dynamically
+    if (p.activeTab === 'solicitudes') renderProSolicitudesSubview(plan, usedQuotes);
+    if (p.activeTab === 'agenda') renderProAgendaSubview(plan);
+    if (p.activeTab === 'cobros') renderProCobrosSubview(plan);
+    if (p.activeTab === 'clientes') renderProClientesSubview(plan);
+    if (p.activeTab === 'suscripcion') renderProSuscripcionSubview(plan, usedQuotes);
 
     // Portfolio in PC 9 edit
     const editGal = document.getElementById('sp-pro-edit-gal');
@@ -1441,12 +2075,15 @@ window.SademyPP = (function () {
       if (typeof showToast === 'function') showToast('Saldo retirado', 'Ya transferiste todo el saldo disponible.');
       return;
     }
+    const plan = getActiveProPlanData();
     const amt = state.proPanel.withdrawable;
+    const fee = Math.round(amt * plan.commissionRate);
+    const net = Math.max(0, amt - fee);
     state.proPanel.withdrawable = 0;
     renderProPanel();
     if (typeof playSuccessChime === 'function') playSuccessChime();
     if (typeof showToast === 'function') {
-      showToast('Transferencia realizada', `Se acreditaron ${formatARS(amt)} en tu cuenta bancaria/MercadoPago.`);
+      showToast(`Retiro solicitado (${plan.payoutSlaLabel})`, `Bruto ${formatARS(amt)} · Comisión ${plan.commissionPercent}% (-${formatARS(fee)}) · Neto ${formatARS(net)} en camino a tu cuenta.`);
     }
   }
 
@@ -1535,7 +2172,7 @@ window.SademyPP = (function () {
             <div style="min-width:0;">
               <div style="font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span>${p.name}</span>
-                <span class="sp-badge-mint">VERIFICADO</span>
+                <span class="${p.planBadgeClass || 'sp-badge-mint'}">${p.planBadgeLabel || 'VERIFICADO'}</span>
               </div>
               <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">${p.trade} · ${p.matricula || 'Matriculado'}</div>
               <div style="font-size:12px;color:#12795A;font-weight:700;margin-top:2px;">★ ${p.rating} (${p.reviewsCount}) · ${p.distLabel} · ${p.zone || 'Villa María'}</div>
@@ -1667,6 +2304,20 @@ window.SademyPP = (function () {
           </div>
         `).join('');
     }
+    const chip = document.getElementById('sp-cuenta-plan-chip');
+    if (chip && typeof getActiveUserPlan === 'function') {
+      const plan = getActiveUserPlan();
+      chip.className = plan.badgeClass;
+      chip.textContent = `${plan.name} · ${plan.commissionPercent}%`;
+    }
+    const savedConsent = JSON.parse(localStorage.getItem('sademy_privacy_consent') || '{}');
+    const waOpt = document.getElementById('sp-privacy-wa-optin');
+    const mktOpt = document.getElementById('sp-privacy-mkt-optin');
+    const ckSel = document.getElementById('sp-privacy-cookies-select');
+    if (waOpt && typeof savedConsent.whatsappAlertsOptIn === 'boolean') waOpt.checked = savedConsent.whatsappAlertsOptIn;
+    if (mktOpt && typeof savedConsent.marketingOptIn === 'boolean') mktOpt.checked = savedConsent.marketingOptIn;
+    if (ckSel && savedConsent.cookiePreference) ckSel.value = savedConsent.cookiePreference;
+
     const waBadge = document.getElementById('sp-cuenta-wa-status');
     if (waBadge && window.SademyWhatsApp) {
       const st = window.SademyWhatsApp.state.status || await window.SademyWhatsApp.checkStatus();
@@ -1931,6 +2582,7 @@ window.SademyPP = (function () {
     renderCompletedStars();
     syncDesktopHeader('home');
     handleInitialHash();
+    if (typeof syncPlanEverywhere === 'function') syncPlanEverywhere();
     startInitialMascotGreet();
     window.addEventListener('resize', () => {
       if (state.currentScreen === 'pro-public') renderPublicProTabsVisibility();
@@ -1975,6 +2627,15 @@ window.SademyPP = (function () {
     shareProProfile,
     openProPanel,
     switchProTab,
+    renderProPanel,
+    renderHomeNearbyPros,
+    renderBuscarScreen,
+    togglePriorityWhatsAppAlerts,
+    sendPriorityWhatsAppTest,
+    addProTeamMember,
+    removeProTeamMember,
+    submitB2BBid,
+    toggleClientPinReveal,
     toggleProGuardia,
     setProUrgentState,
     withdrawProPanel,

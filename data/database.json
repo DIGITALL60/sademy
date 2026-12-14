@@ -4,7 +4,7 @@
       "id": "usr-admin-001",
       "name": "Sademy HQ Directivos",
       "email": "sademyapp@gmail.com",
-      "passwordHash": "Sadmy203024..",
+      "passwordHash": "scrypt$87405cbc75c5cbf263abb25082912bbd$d36eea513e7c37227d581e565eab6860381ade1bdc4c31701cbbce6eece0508a761c461f2a7ea1ad6a670c0c85fa49c58e301ab1f3016371d8de9dc508d89188",
       "role": "admin",
       "roleLabel": "Administrador General Sademy HQ",
       "roleTag": "HQ Directivo",
@@ -17,7 +17,7 @@
       "id": "usr-client-001",
       "name": "Carlos M.",
       "email": "carlos.m@gmail.com",
-      "passwordHash": "carlos123",
+      "passwordHash": "scrypt$96ee294c14cb3869437dd2dfbee60749$ea4b1ac6ce2c7eebfb389ee8b812b9adfba81c6173e052896e94ac31c3d2cffa2b221471990076f26f8cf5ff541697c9838c0d13c7e035db5e92a3f95b9b2ec3",
       "role": "client",
       "roleLabel": "Cliente Verificado",
       "roleTag": "Cliente",
@@ -30,7 +30,7 @@
       "id": "usr-pro-001",
       "name": "Marcos R.",
       "email": "marcos.electricista@sademy.com",
-      "passwordHash": "marcos123",
+      "passwordHash": "scrypt$5de64a042fd69c7bbf2e8014fe1a591e$87a54463c868873ea3008308fc60d1ca8a59e29d4b5988eeb2d1fd1ae7109b6dd0d5135558f00a9d48fca1d54413d469b19a6aa6706b8469b7eba7a5c92d23f8",
       "role": "pro",
       "roleLabel": "Profesional Verificado Pro",
       "roleTag": "Pro Verificado",
@@ -48,7 +48,7 @@
       "id": "usr-pro-mvb02ciq",
       "name": "cafeprueba p",
       "email": "cafepruebap@gmail.com",
-      "passwordHash": "carlos123",
+      "passwordHash": "scrypt$226bb20f555a37dc5aaa42ba48a80019$cf40905cf10485c6eba196cd14ef93f40d4dffc5246187bfa3f2fa9e9b8d9b96379b0dad043e56f9930ff8192d49c26555bfa1a888f1c4f4adf2e43730cd65c2",
       "phone": "3472629600",
       "role": "pro",
       "roleLabel": "Profesional Verificado Pro",
@@ -66,7 +66,7 @@
       "id": "usr-pro-mvb65tvy",
       "name": "Esteban Gasista",
       "email": "esteban.gas@sademy.com",
-      "passwordHash": "Password2026!",
+      "passwordHash": "scrypt$1618319b10e09f4676d556f0f2a3be08$896d4990f47fc04bcd52baec5228b0ba46ef9357ed15c71b96ef7e627bda422038b4c46486b660d8801bd4e6a13ab6f801a4d503f4a311b1311feae273bb3cd1",
       "phone": "11 5566-7788",
       "role": "pro",
       "roleLabel": "Profesional Verificado Pro",
@@ -471,5 +471,7 @@
       "status": "Pendiente Contacto",
       "createdAt": "2026-10-16T18:40:00.000Z"
     }
-  ]
+  ],
+  "b2bBids": [],
+  "whatsappLogs": []
 }
