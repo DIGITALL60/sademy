@@ -67,4 +67,59 @@ assert.ok(!clientApp.includes("password === 'admin123'"), 'Client JS must not co
 const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.ok(!indexHtml.includes('Demo: simular trabajo terminado'), 'Tracking CTA must not show Demo label');
 
-console.log('ALL UNIT & SECURITY ASSERTIONS PASSED (100%)!');
+// 6. Vercel Hobby Serverless Function Limit Guard (max 12 functions, consolidated to api/router.js)
+function collectJsFiles(dir) {
+  let results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) results = results.concat(collectJsFiles(full));
+    else if (entry.name.endsWith('.js')) results.push(full);
+  }
+  return results;
+}
+const apiDir = path.join(__dirname, '..', 'api');
+const apiFiles = collectJsFiles(apiDir);
+assert.ok(apiFiles.length >= 1 && apiFiles.length <= 12, `api/ has ${apiFiles.length} serverless functions (Vercel Hobby max is 12)`);
+assert.strictEqual(path.basename(apiFiles[0]), 'router.js', 'Consolidated API entrypoint must be api/router.js');
+
+// 7. Functional Router & Fallback Seed DB Test
+async function testVercelRouter() {
+  const router = require('../api/router');
+  const { readDb } = require('../lib/store');
+  const db = await readDb();
+  assert.ok(Array.isArray(db.users) && db.users.length > 0, 'Seed DB should contain users');
+  assert.ok(Array.isArray(db.professionals) && db.professionals.length > 0, 'Seed DB should contain professionals');
+
+  function makeMockRes() {
+    return {
+      statusCode: 200,
+      headers: {},
+      body: null,
+      setHeader(k, v) { this.headers[k] = v; },
+      status(code) { this.statusCode = code; return this; },
+      json(obj) { this.body = obj; return this; },
+      end(str) { this.body = str; return this; }
+    };
+  }
+
+  const resConfig = makeMockRes();
+  await router({ method: 'GET', url: '/api/router?__path=config', query: { __path: 'config' }, headers: {} }, resConfig);
+  assert.strictEqual(resConfig.statusCode, 200);
+  assert.ok(resConfig.body && resConfig.body.plans && resConfig.body.plans.gold, '/api/config via router must return plans');
+
+  const resHealth = makeMockRes();
+  await router({ method: 'GET', url: '/api/router?__path=health', query: { __path: 'health' }, headers: {} }, resHealth);
+  assert.strictEqual(resHealth.statusCode, 200);
+  assert.strictEqual(resHealth.body && resHealth.body.ok, true, '/api/health via router must return ok: true');
+
+  const resMissing = makeMockRes();
+  await router({ method: 'GET', url: '/api/router?__path=nonexistent', query: { __path: 'nonexistent' }, headers: {} }, resMissing);
+  assert.strictEqual(resMissing.statusCode, 404);
+
+  console.log('ALL UNIT & SECURITY ASSERTIONS PASSED (100%)!');
+}
+
+testVercelRouter().catch((err) => {
+  console.error('TEST FAILURE:', err);
+  process.exit(1);
+});
