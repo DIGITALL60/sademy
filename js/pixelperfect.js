@@ -493,11 +493,17 @@ window.SademyPP = (function () {
     if (screenId === 'urgent-searching') renderUrgentSearchingScreen();
     if (screenId === 'urgent-tracking') renderTrackingScreen();
     if (screenId === 'completed') renderCompletedScreen();
-    if (screenId === 'buscar') renderBuscarScreen();
+    if (screenId === 'buscar') {
+      renderBuscarScreen();
+      if (typeof syncMarketplaceFromServer === 'function') syncMarketplaceFromServer(true);
+    }
     if (screenId === 'oficios') renderOficiosScreen();
     if (screenId === 'cuenta') renderCuentaScreen();
     if (screenId === 'pro-public') renderPublicProProfile();
-    if (screenId === 'pro-panel') renderProPanel();
+    if (screenId === 'pro-panel') {
+      renderProPanel();
+      if (typeof syncMarketplaceFromServer === 'function') syncMarketplaceFromServer(true);
+    }
   }
 
   function setHomeMode(mode) {
@@ -758,6 +764,7 @@ window.SademyPP = (function () {
     }
     persistOrderAndNotify({
       orderId: state.activeOrder.orderId,
+      proId: pickedPro.id,
       title: state.jobDescription,
       category: state.selectedTradeCat,
       categoryName: state.selectedTradeName,
@@ -798,7 +805,7 @@ window.SademyPP = (function () {
                 <div style="flex:1;min-width:0;">
                   <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;flex-wrap:wrap;">
                     <span>${pro.name}</span>
-                    <span class="sp-badge-mint">VERIFICADO</span>
+                    <span class="${pro.planBadgeClass || 'sp-badge-mint'}">${pro.planBadgeLabel || 'VERIFICADO'}</span>
                   </div>
                   <div style="font-size:12.5px;font-weight:600;color:#5B6670;margin-top:2px;">${pro.trade} · ${pro.rating.toFixed(1).replace('.', ',')} · ${pro.distLabel}</div>
                 </div>
@@ -872,6 +879,7 @@ window.SademyPP = (function () {
     if (typeof playSuccessChime === 'function') playSuccessChime();
     persistOrderAndNotify({
       orderId: state.activeOrder.orderId,
+      proId: pro.id,
       title: `Urgente · ${state.selectedEmergency.label}`,
       category: state.selectedEmergency.cat,
       categoryName: state.selectedEmergency.trade || 'Servicio Urgente',
@@ -885,13 +893,19 @@ window.SademyPP = (function () {
     goScreen('urgent-tracking');
   }
 
+  function esc(val) {
+    return typeof window.escapeHtml === 'function' ? window.escapeHtml(val) : String(val ?? '');
+  }
+
   function persistOrderAndNotify(info) {
     try {
       const address = (document.getElementById('sp-city-label')?.textContent) || 'Villa María, Córdoba';
+      const escrowCode = `ESCROW-2026-${Math.floor(1000 + Math.random() * 9000)}`;
       const newOrderObj = {
         id: info.orderId || `ORD-2026-${Math.floor(100 + Math.random() * 900)}`,
         clientId: (typeof appState !== 'undefined' && appState.currentUser?.id) || 'usr-client-001',
         clientName: (typeof appState !== 'undefined' && appState.currentUser?.name) || 'Cliente Sademy',
+        proId: info.proId || null,
         title: info.title,
         category: info.category || 'electricidad',
         categoryName: info.categoryName || 'Electricidad',
@@ -902,7 +916,11 @@ window.SademyPP = (function () {
         date: 'Hoy, ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + ' hs',
         paid: true,
         completed: false,
-        escrowCode: info.pin,
+        escrowCode,
+        conformityPin: info.pin,
+        pin: info.pin,
+        totalEscrow: info.amount,
+        amount: info.amount,
         hiredPro: {
           name: info.proName,
           trade: info.proTrade,
@@ -917,9 +935,13 @@ window.SademyPP = (function () {
         if (typeof saveAppState === 'function') saveAppState();
       }
 
+      const headers = { 'Content-Type': 'application/json' };
+      if (typeof appState !== 'undefined' && appState.authToken) {
+        headers.Authorization = `Bearer ${appState.authToken}`;
+      }
       fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(newOrderObj)
       }).catch(() => {});
 
@@ -1137,6 +1159,25 @@ window.SademyPP = (function () {
       if (typeof saveAppState === 'function') saveAppState();
     }
 
+    // Persistir liberación Escrow + reseña en servidor
+    fetch('/api/orders', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(typeof appState !== 'undefined' && appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify({
+        action: 'release-escrow',
+        orderId: state.activeOrder.orderId,
+        pin: entered,
+        amount: state.activeOrder.totalEscrow,
+        proId: state.activeOrder.proId,
+        proPlan: typeof getActiveCommissionRate === 'function' ? undefined : 'basic',
+        rating: state.rating,
+        comment
+      })
+    }).catch(() => {});
+
     if (typeof triggerHapticFeedback === 'function') triggerHapticFeedback();
     if (typeof playSuccessChime === 'function') playSuccessChime();
     if (typeof showToast === 'function') {
@@ -1160,6 +1201,31 @@ window.SademyPP = (function () {
       switchBottomNav('inicio');
       setHomeMode('programado');
     }, 900);
+  }
+
+  function openOrderDispute() {
+    safeFeedback();
+    const orderId = state.activeOrder.orderId;
+    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.status = 'En mediación · Fondos retenidos';
+        if (typeof saveAppState === 'function') saveAppState();
+      }
+    }
+    fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'open-dispute',
+        orderId,
+        reason: 'El cliente solicitó revisión técnica antes de liberar el PIN.'
+      })
+    }).catch(() => {});
+    if (typeof showToast === 'function') {
+      showToast('Mediación Escrow abierta', `Los fondos (${formatARS(state.activeOrder.totalEscrow)}) permanecen bloqueados y protegidos hasta resolver el trabajo.`);
+    }
+    switchBottomNav('cuenta');
   }
 
   /* ========================================================================
@@ -2729,6 +2795,7 @@ window.SademyPP = (function () {
     handlePinKeydown,
     setRating,
     releaseEscrowAndReview,
+    openOrderDispute,
     openPublicProProfile,
     goBackFromProProfile,
     switchPublicProTab,

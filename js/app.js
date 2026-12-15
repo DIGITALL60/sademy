@@ -102,6 +102,79 @@ window.getPlanConfig = getPlanConfig;
 window.getActiveUserPlan = getActiveUserPlan;
 window.getActiveCommissionRate = getActiveCommissionRate;
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+window.escapeHtml = escapeHtml;
+
+let _syncInFlight = null;
+async function syncMarketplaceFromServer(reRender = true) {
+  if (_syncInFlight) return _syncInFlight;
+  _syncInFlight = (async () => {
+    try {
+      const headers = {};
+      if (typeof appState !== 'undefined' && appState.authToken) {
+        headers.Authorization = `Bearer ${appState.authToken}`;
+      }
+      const clientParam = (typeof appState !== 'undefined' && appState.currentUser?.id)
+        ? `?clientId=${encodeURIComponent(appState.currentUser.id)}`
+        : '';
+
+      const [prosRes, ordersRes] = await Promise.all([
+        fetch('/api/professionals'),
+        fetch('/api/orders' + clientParam, { headers })
+      ]);
+
+      if (prosRes.ok) {
+        const prosData = await prosRes.json();
+        if (prosData.success && Array.isArray(prosData.professionals) && typeof PROFESSIONALS_DATA !== 'undefined') {
+          prosData.professionals.forEach(srvPro => {
+            const idx = PROFESSIONALS_DATA.findIndex(p => p.id === srvPro.id || (p.email && srvPro.email && p.email === srvPro.email));
+            if (idx !== -1) {
+              PROFESSIONALS_DATA[idx] = Object.assign({}, PROFESSIONALS_DATA[idx], srvPro);
+            } else {
+              PROFESSIONALS_DATA.unshift(srvPro);
+            }
+          });
+        }
+      }
+
+      if (ordersRes.ok && typeof appState !== 'undefined') {
+        const ordData = await ordersRes.json();
+        if (ordData.success && Array.isArray(ordData.orders)) {
+          const byId = new Map();
+          ordData.orders.forEach(o => byId.set(o.id, o));
+          (appState.orders || []).forEach(localOrd => {
+            if (!byId.has(localOrd.id)) byId.set(localOrd.id, localOrd);
+          });
+          appState.orders = Array.from(byId.values());
+          saveAppState();
+        }
+      }
+
+      if (reRender && window.SademyPP) {
+        if (typeof window.SademyPP.renderHomeNearbyPros === 'function') window.SademyPP.renderHomeNearbyPros();
+        if (window.SademyPP.state?.currentScreen === 'buscar' && typeof window.SademyPP.renderBuscarScreen === 'function') {
+          window.SademyPP.renderBuscarScreen();
+        }
+        if (window.SademyPP.state?.currentScreen === 'pro-panel' && typeof window.SademyPP.renderProPanel === 'function') {
+          window.SademyPP.renderProPanel();
+        }
+      }
+    } catch (_) {
+    } finally {
+      _syncInFlight = null;
+    }
+  })();
+  return _syncInFlight;
+}
+window.syncMarketplaceFromServer = syncMarketplaceFromServer;
+
 // ============================================================================
 // 1. BASE DE DATOS MAESTRA DE PROFESIONALES VERIFICADOS
 // ============================================================================
@@ -2325,16 +2398,29 @@ function closeForgotPasswordModal() {
   openAuthModal();
 }
 
-function submitForgotPassword() {
+async function submitForgotPassword() {
   triggerHapticFeedback();
-  playSuccessChime();
   const emailInput = document.getElementById('forgot-email-input');
   const email = emailInput ? emailInput.value.trim() : '';
 
+  if (!email || !email.includes('@')) {
+    showToast('Correo inválido', 'Ingresá un correo electrónico válido.');
+    return;
+  }
+
+  try {
+    await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+  } catch (_) {}
+
+  playSuccessChime();
   const modal = document.getElementById('modal-forgot-password');
   if (modal) modal.classList.remove('active');
 
-  showToast('Correo Enviado', `Se enviaron instrucciones de recuperación a ${email || 'tu casilla de correo'}.`);
+  showToast('Recuperación enviada', `Si ${email} está registrado, enviamos las instrucciones de restablecimiento.`);
   if (emailInput) emailInput.value = '';
 }
 
@@ -5581,8 +5667,39 @@ function switchAdminTab(tabName) {
   }
 }
 
-function renderAdminBackoffice() {
-  // 1. Actualizar KPIs financieros
+function renderAdminVcBar(unitEconomics, persistenceDriver) {
+  const bar = document.getElementById('admin-vc-metrics-bar');
+  if (!bar) return;
+  const u = unitEconomics || {};
+  const gmv = u.gmv ?? (appState.adminMetrics?.gmv || 1842500);
+  const fees = u.feesCollected ?? (appState.adminMetrics?.feesCollected || 248900);
+  const takeRate = u.takeRatePercent ?? (gmv > 0 ? ((fees / gmv) * 100).toFixed(1) : '13.5');
+  const mrr = u.mrrArs ?? 43400;
+  const arr = u.arrArs ?? (mrr * 12);
+  const driverLabel = persistenceDriver === 'supabase-postgres' ? 'PostgreSQL Cloud' : (persistenceDriver === 'vercel-tmp-json' ? 'Serverless Tmp' : 'JSON Local Atómico');
+
+  bar.innerHTML = `
+    <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:10px 14px;">
+      <div style="font-size:10.5px;font-weight:800;color:#065F46;text-transform:uppercase;">Take Rate Real</div>
+      <div style="font-size:1.15rem;font-weight:900;color:#064E3B;">${takeRate}%</div>
+    </div>
+    <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:10px 14px;">
+      <div style="font-size:10.5px;font-weight:800;color:#92400E;text-transform:uppercase;">MRR Suscripciones</div>
+      <div style="font-size:1.15rem;font-weight:900;color:#78350F;">$${Number(mrr).toLocaleString('es-AR')} ARS</div>
+    </div>
+    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 14px;">
+      <div style="font-size:10.5px;font-weight:800;color:#475569;text-transform:uppercase;">ARR Proyectado</div>
+      <div style="font-size:1.15rem;font-weight:900;color:#111827;">$${Number(arr).toLocaleString('es-AR')} ARS</div>
+    </div>
+    <div style="background:#131B22;border-radius:12px;padding:10px 14px;color:#fff;">
+      <div style="font-size:10.5px;font-weight:800;color:#F5A524;text-transform:uppercase;">Motor Persistencia</div>
+      <div style="font-size:0.95rem;font-weight:800;margin-top:3px;">${driverLabel}</div>
+    </div>
+  `;
+}
+
+async function renderAdminBackoffice() {
+  // 1. Actualizar KPIs financieros locales inmediatamente y refrescar desde /api/admin
   const gmvEl = document.getElementById('admin-gmv-total');
   const feesEl = document.getElementById('admin-fees-total');
   const escrowEl = document.getElementById('admin-escrow-total');
@@ -5596,6 +5713,36 @@ function renderAdminBackoffice() {
   if (escrowEl) escrowEl.innerHTML = `$${m.escrowActive.toLocaleString('es-AR')} <span style="font-size: 0.8rem; font-weight: 600; color: #64748B;">ARS</span>`;
   if (subsEl) subsEl.innerHTML = `${m.proSubsCount} <span style="font-size: 0.8rem; font-weight: 600; color: #64748B;">Profesionales</span>`;
   if (badgeEl) badgeEl.textContent = (appState.pendingMatriculas || []).length;
+  renderAdminVcBar(null, 'local-json');
+
+  if (appState.authToken) {
+    try {
+      const res = await fetch('/api/admin', {
+        headers: { Authorization: `Bearer ${appState.authToken}` }
+      });
+      if (res.ok) {
+        const srv = await res.json();
+        if (srv.unitEconomics) {
+          appState.adminMetrics = {
+            gmv: srv.unitEconomics.gmv,
+            feesCollected: srv.unitEconomics.feesCollected,
+            escrowActive: srv.unitEconomics.escrowActive,
+            proSubsCount: srv.unitEconomics.paidProsCount || m.proSubsCount
+          };
+          if (gmvEl) gmvEl.innerHTML = `$${srv.unitEconomics.gmv.toLocaleString('es-AR')} <span style="font-size: 0.8rem; font-weight: 600; color: #64748B;">ARS</span>`;
+          if (feesEl) feesEl.innerHTML = `$${srv.unitEconomics.feesCollected.toLocaleString('es-AR')} <span style="font-size: 0.8rem; font-weight: 600; color: #047857;">ARS</span>`;
+          if (escrowEl) escrowEl.innerHTML = `$${srv.unitEconomics.escrowActive.toLocaleString('es-AR')} <span style="font-size: 0.8rem; font-weight: 600; color: #64748B;">ARS</span>`;
+          if (subsEl) subsEl.innerHTML = `${srv.unitEconomics.paidProsCount} <span style="font-size: 0.8rem; font-weight: 600; color: #64748B;">Suscriptores pagos</span>`;
+          renderAdminVcBar(srv.unitEconomics, srv.persistenceDriver);
+        }
+        if (Array.isArray(srv.transactions)) appState.adminTransactions = srv.transactions;
+        if (Array.isArray(srv.pendingMatriculas)) appState.pendingMatriculas = srv.pendingMatriculas;
+        if (Array.isArray(srv.corporateInquiries)) appState.corporateInquiries = srv.corporateInquiries;
+        if (Array.isArray(srv.users)) appState.registeredUsers = srv.users;
+        if (badgeEl) badgeEl.textContent = (appState.pendingMatriculas || []).length;
+      }
+    } catch (_) {}
+  }
 
   // 2. Renderizar tabla de transacciones
   renderAdminTransactions();
@@ -5690,9 +5837,22 @@ function renderAdminMatriculas() {
   `).join('');
 }
 
-function approveAdminMatricula(proId) {
+async function approveAdminMatricula(proId) {
   triggerHapticFeedback();
   playSuccessChime();
+
+  if (appState.authToken) {
+    try {
+      await fetch('/api/admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${appState.authToken}`
+        },
+        body: JSON.stringify({ action: 'approve-matricula', id: proId })
+      });
+    } catch (_) {}
+  }
 
   const idx = (appState.pendingMatriculas || []).findIndex(p => p.id === proId);
   if (idx !== -1) {
@@ -7328,7 +7488,12 @@ function confirmFaceIdAndProceed() {
 
   // 2. Si el profesional está en PROFESSIONALS_DATA, actualizar su foto pública
   const proId = currentFaceIdTargetUser?.id || appState.currentUser?.id;
-  const proMatch = PROFESSIONALS_DATA.find(p => p.id === proId || p.name === currentFaceIdTargetUser?.name || p.id === 'pro-1');
+  const targetEmail = (currentFaceIdTargetUser?.email || appState.currentUser?.email || '').toLowerCase();
+  const proMatch = PROFESSIONALS_DATA.find(p =>
+    p.id === proId ||
+    p.userId === proId ||
+    (targetEmail && p.email && p.email.toLowerCase() === targetEmail)
+  );
   if (proMatch) {
     proMatch.avatar = faceIdCapturedDataUrl;
     if (!appState.professionalsRatings) appState.professionalsRatings = {};
@@ -7359,8 +7524,12 @@ function confirmFaceIdAndProceed() {
   showToast('¡Foto Biométrica Activada!', 'Tu imagen de perfil oficial ha sido validada y ya está disponible en toda la plataforma Sademy.');
 
   setTimeout(() => {
-    openProDashboardModal('crm');
-  }, 400);
+    if (window.SademyPP) {
+      window.SademyPP.openProPanel('resumen');
+    } else {
+      openProDashboardModal('crm');
+    }
+  }, 300);
 }
 
 function cancelFaceIdOnboarding(force = false) {
@@ -7863,6 +8032,19 @@ const SademyLegal = {
     logoutUser();
     closeLegalModal();
     showToast('Supresión ARCO ejecutada', 'Tus datos personales identificables fueron anonimizados según la Ley 25.326.');
+  },
+  acceptCookiesBanner() {
+    const consent = { cookiePreference: 'essential+analytics', acceptedAt: new Date().toISOString(), termsVersion: '2026.10.01' };
+    localStorage.setItem('sademy_privacy_consent', JSON.stringify(consent));
+    const bar = document.getElementById('sp-cookie-consent-bar');
+    if (bar) bar.style.display = 'none';
+  },
+  initCookieConsentBanner() {
+    const saved = localStorage.getItem('sademy_privacy_consent');
+    const bar = document.getElementById('sp-cookie-consent-bar');
+    if (bar && !saved) {
+      bar.style.display = 'flex';
+    }
   }
 };
 
@@ -7870,5 +8052,12 @@ window.openLegalModal = openLegalModal;
 window.closeLegalModal = closeLegalModal;
 window.switchLegalTab = switchLegalTab;
 window.SademyLegal = SademyLegal;
+
+document.addEventListener('DOMContentLoaded', () => {
+  SademyLegal.initCookieConsentBanner();
+  if (typeof syncMarketplaceFromServer === 'function') {
+    syncMarketplaceFromServer(true);
+  }
+});
 
 

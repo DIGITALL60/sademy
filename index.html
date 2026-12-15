@@ -976,8 +976,8 @@
             Dale el PIN solo cuando el trabajo esté terminado a tu gusto.
           </div>
 
-          <button type="button" class="sp-btn-pill-outline" style="margin-top:auto;border-style:dashed;min-height:46px;font-size:14px;" onclick="SademyPP.goScreen('completed')">
-            Demo: simular trabajo terminado →
+          <button type="button" class="sp-btn-pill-green" style="margin-top:auto;min-height:48px;font-size:14px;" onclick="SademyPP.goScreen('completed')">
+            Confirmar finalización e ingresar PIN →
           </button>
         </div>
       </div>
@@ -1040,6 +1040,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
               <span>Liberar pago y publicar reseña</span>
             </button>
+            <button type="button" class="sp-sec-link" style="text-align:center;font-size:12.5px;color:#8A5A00;" onclick="SademyPP.openOrderDispute()">¿Hubo un inconveniente? Retener fondos y abrir mediación</button>
             <div style="text-align:center;font-size:12px;font-weight:600;color:#5B6670;">Garantía Sademy de 6 meses activa · Factura electrónica incluida</div>
           </div>
         </div>
@@ -4783,6 +4784,7 @@
 
         <!-- Vista 1: Finanzas & Transacciones en Vivo -->
         <div id="admin-view-finanzas" class="admin-view-pane active">
+          <div id="admin-vc-metrics-bar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px;"></div>
           <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; margin-top: 14px;">
             <div style="padding: 14px 18px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
               <strong style="font-size: 0.95rem; color: var(--color-text-main);">Registro de Operaciones y Cobro de Comisiones</strong>
@@ -5779,6 +5781,15 @@
         <span style="font-size: 12px; font-weight: 700; color: #5B6670;">Versión Legal 2026.10.01 · Sademy Argentina</span>
         <button type="button" class="sp-pc-btn verde" style="min-height: 42px; font-size: 14px;" onclick="closeLegalModal()">Entendido</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Aviso compacto de Cookies & Privacidad Ley 25.326 (primera visita) -->
+  <div id="sp-cookie-consent-bar" style="display:none;position:fixed;left:16px;right:16px;bottom:84px;max-width:520px;z-index:900;background:#131B22;color:#FFFFFF;border-radius:18px;padding:12px 16px;box-shadow:0 12px 32px rgba(0,0,0,0.22);align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px;">
+    <span style="flex:1 1 220px;line-height:1.4;">Usamos cookies esenciales y protección <strong>Ley 25.326</strong> para tu custodia Escrow.</span>
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <button type="button" onclick="openLegalModal('privacidad')" style="border:1px solid rgba(255,255,255,0.28);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Configurar</button>
+      <button type="button" onclick="SademyLegal.acceptCookiesBanner()" style="border:0;background:#12795A;color:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;">Aceptar</button>
     </div>
   </div>
 

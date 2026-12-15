@@ -27,12 +27,15 @@ const MIME_TYPES = {
   '.m4a': 'audio/mp4'
 };
 
-const BLOCKED_STATIC_PREFIXES = ['/data/', '/lib/', '/api/', '/.env', '/serve.js', '/package'];
+const BLOCKED_STATIC_PREFIXES = ['/data/', '/lib/', '/api/', '/supabase/', '/.env', '/serve.js', '/package'];
 
 const API_ROUTES = {
   '/api/config': api.handleConfig,
+  '/api/health': api.handleHealth,
+  '/api/admin': api.handleAdmin,
   '/api/auth/login': api.handleAuthLogin,
   '/api/auth/register': api.handleAuthRegister,
+  '/api/auth/forgot-password': api.handleAuthForgotPassword,
   '/api/auth/privacy': api.handleAuthPrivacy,
   '/api/orders': api.handleOrders,
   '/api/subscriptions': api.handleSubscriptions,
