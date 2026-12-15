@@ -7,6 +7,7 @@ const ROUTES = {
   '/api/admin': api.handleAdmin,
   '/api/auth/login': api.handleAuthLogin,
   '/api/auth/register': api.handleAuthRegister,
+  '/api/auth/google': api.handleAuthGoogle,
   '/api/auth/forgot-password': api.handleAuthForgotPassword,
   '/api/auth/privacy': api.handleAuthPrivacy,
   '/api/orders': api.handleOrders,

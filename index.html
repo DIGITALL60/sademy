@@ -307,6 +307,7 @@
 
         <!-- Acciones derechas por defecto (PC 1 / PC 2 / PC 3 / PC 8) -->
         <div id="sp-pc-head-default" class="sp-pc-header-actions">
+          <span id="sp-pc-role-badge" style="display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:0.01em;"></span>
           <button type="button" id="sp-pc-orders-btn" class="sp-pc-btn" style="display:none;" onclick="openMyOrdersModal('activos')">Mis pedidos</button>
           <button type="button" id="sp-pc-pro-btn" class="sp-pc-btn" style="display:none;" onclick="SademyPP.openProPanel('resumen')">Panel Pro</button>
           <button type="button" id="sp-pc-admin-btn" class="sp-pc-btn" style="display:none;background:#131B22;color:#fff;" onclick="openAdminBackofficeModal('finanzas')">Backoffice HQ</button>
@@ -347,9 +348,12 @@
           <img src="assets/mascot-sademy.png" alt="Mascota Sademy" class="sp-mascot-header">
           <span class="sp-wordmark">sademy</span>
         </div>
-        <button type="button" class="sp-circle-btn" onclick="SademyPP.switchBottomNav('cuenta')" aria-label="Mi perfil">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg>
-        </button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="sp-mob-role-pill" style="display:none;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;" onclick="SademyPP.switchBottomNav('cuenta')"></span>
+          <button type="button" class="sp-circle-btn" onclick="SademyPP.switchBottomNav('cuenta')" aria-label="Mi perfil">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg>
+          </button>
+        </div>
       </header>
 
       <div class="sp-mob-body sp-scroll-clean">
@@ -3342,8 +3346,8 @@
              ============================================================== -->
         <div id="auth-panel-login">
           
-          <!-- Botón Oficial Google OAuth -->
-          <button type="button" class="btn-google" onclick="triggerGoogleDeviceSignIn('client')" style="width: 100%; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; background: #FFFFFF; cursor: pointer; transition: all 0.2s ease;">
+          <!-- Botón Oficial Google OAuth (pregunta Cliente vs Trabajador si no eligió aún) -->
+          <button type="button" class="btn-google" onclick="triggerGoogleDeviceSignIn('ask')" style="width: 100%; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; background: #FFFFFF; cursor: pointer; transition: all 0.2s ease;">
             <svg class="google-icon-svg" width="18" height="18" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -3581,8 +3585,8 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
           </div>
           <div>
-            <h3 id="google-pro-dni-title" class="modal-title" style="font-size: 1.18rem; color: #1A201C; margin: 0; font-weight: 800;">Registro Profesional Sademy</h3>
-            <span style="font-size: 0.78rem; color: #1A7A52; font-weight: 700;">Paso 1 de 2: Verificación de DNI</span>
+            <h3 id="google-pro-dni-title" class="modal-title" style="font-size: 1.18rem; color: #1A201C; margin: 0; font-weight: 800;">Registro de Trabajador / Profesional</h3>
+            <span style="font-size: 0.78rem; color: #1A7A52; font-weight: 700;">Paso 1 de 2: Datos de Oficio y DNI (luego elegís tu plan)</span>
           </div>
         </div>
         <button class="modal-close-btn" onclick="closeGoogleProDniModal()" aria-label="Cerrar">&times;</button>
@@ -3638,7 +3642,7 @@
           </div>
 
           <button type="submit" id="btn-google-pro-proceed" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1rem; font-weight: 800; border-radius: 14px; background: #1A7A52; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(26, 122, 82, 0.35);">
-            <span>Continuar a Validación Facial (Face ID)</span>
+            <span>Siguiente: Elegir mi Plan de Suscripción</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
         </form>
@@ -4583,6 +4587,15 @@
       </div>
 
       <div class="modal-body" style="padding: 24px 28px;">
+
+        <!-- Banner de Onboarding al registrarse como Trabajador -->
+        <div id="pro-sub-onboarding-banner" style="display:none;background:#EAF5EE;border:1.5px solid #12795A;border-radius:16px;padding:14px 18px;margin-bottom:20px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#0C5E45;text-transform:uppercase;">Paso 2 de 2 · Activar Cuenta de Trabajador</div>
+            <div style="font-size:15px;font-weight:800;color:#131B22;margin-top:2px;">Elegí el plan con el que querés empezar a recibir trabajos</div>
+            <div style="font-size:12.5px;color:#2A343C;margin-top:2px;">Podés empezar gratis con el Plan Inicial ($0/mes) o potenciar tu alcance con PRO Destacado.</div>
+          </div>
+        </div>
         
         <!-- Toggle Anual / Mensual -->
         <div style="display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 24px;">
@@ -5620,6 +5633,23 @@
         <!-- Vista Normal de Elección de Cuenta Oficial (1 Clic) -->
         <div id="google-auth-main-state">
 
+          <!-- Selector explícito de rol: Cliente vs Trabajador -->
+          <div style="margin-bottom: 14px; text-align: left;">
+            <div id="google-role-prompt-label" style="font-size: 0.78rem; font-weight: 800; color: #131B22; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em;">
+              ¿Cómo querés ingresar a Sademy? *
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <button type="button" id="google-role-pill-client" onclick="setGoogleAuthRole('client')" style="padding: 10px 10px; border-radius: 12px; border: 1.5px solid #CBD5E1; background: #FFFFFF; color: #131B22; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                <div style="font-size: 0.84rem; font-weight: 800;">Soy Cliente</div>
+                <div style="font-size: 0.7rem; color: #5B6670; margin-top: 2px;">Quiero contratar servicios</div>
+              </button>
+              <button type="button" id="google-role-pill-pro" onclick="setGoogleAuthRole('pro')" style="padding: 10px 10px; border-radius: 12px; border: 1.5px solid #CBD5E1; background: #FFFFFF; color: #131B22; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                <div style="font-size: 0.84rem; font-weight: 800;">Soy Trabajador</div>
+                <div style="font-size: 0.7rem; color: #5B6670; margin-top: 2px;">Ofrecer oficios y elegir plan</div>
+              </button>
+            </div>
+          </div>
+
           <!-- Tarjeta de Cuenta Activa de Google Detectada en este Dispositivo -->
           <div id="google-account-pill-primary" class="google-account-pill-card active-account-card" onclick="executeGoogleAccountChoice('primary')" style="cursor: pointer; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px 16px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; transition: all 0.2s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
             <div style="display: flex; align-items: center; gap: 14px;">
@@ -5685,6 +5715,49 @@
           <a href="javascript:void(0)" onclick="openLegalModal('garantia')">Ayuda</a>
           <a href="javascript:void(0)" onclick="openLegalModal('privacidad')">Privacidad</a>
           <a href="javascript:void(0)" onclick="openLegalModal('terminos')">Condiciones</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: ELECCIÓN DE ROL POST-GOOGLE OAUTH (CUANDO INGRESA DESDE LOGIN / ONE TAP)
+       ======================================================================== -->
+  <div id="modal-google-role-choice" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="google-role-choice-title" style="z-index: 11500;">
+    <div class="modal-container" style="max-width: 460px; width: 94%; background: #FFFFFF; border-radius: 24px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.28); padding: 0;">
+      <div class="modal-header" style="background: #FAF7EA; border-bottom: 1px solid #E6DFC4; padding: 18px 22px;">
+        <div>
+          <div style="font-size: 0.72rem; font-weight: 800; color: #12795A; text-transform: uppercase; letter-spacing: 0.05em;">Cuenta Google Verificada</div>
+          <h3 id="google-role-choice-title" class="modal-title" style="font-size: 1.18rem; color: #131B22; margin: 2px 0 0; font-weight: 800;">¿Cómo querés ingresar?</h3>
+        </div>
+        <button class="modal-close-btn" onclick="closeGoogleRoleChoiceModal()" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 20px 22px 24px;">
+        <div style="display: flex; align-items: center; gap: 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;">
+          <img id="google-role-choice-avatar" src="assets/mascot.jpg" alt="Google" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #12795A;">
+          <div style="text-align: left; min-width: 0; flex: 1;">
+            <div id="google-role-choice-name" style="font-size: 0.95rem; font-weight: 800; color: #131B22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Usuario Google</div>
+            <div id="google-role-choice-email" style="font-size: 0.8rem; color: #5B6670; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">email@gmail.com</div>
+          </div>
+          <span style="background: #DDF3EA; color: #0C5E45; font-size: 0.72rem; font-weight: 800; padding: 4px 9px; border-radius: 999px;">Google ✓</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button type="button" onclick="confirmPendingGoogleRole('client')" style="width: 100%; padding: 14px 16px; border-radius: 16px; border: 1.5px solid #12795A; background: #DDF3EA; color: #131B22; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+            <div>
+              <div style="font-size: 0.98rem; font-weight: 800; color: #0C5E45;">Ingresar como Cliente</div>
+              <div style="font-size: 0.78rem; color: #2A343C; margin-top: 2px;">Buscar profesionales, agendar visitas o pedir servicio urgente</div>
+            </div>
+            <span style="font-size: 1.1rem; font-weight: 800; color: #0C5E45;">→</span>
+          </button>
+
+          <button type="button" onclick="confirmPendingGoogleRole('pro')" style="width: 100%; padding: 14px 16px; border-radius: 16px; border: 1.5px solid #131B22; background: #131B22; color: #FFFFFF; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;">
+            <div>
+              <div style="font-size: 0.98rem; font-weight: 800; color: #F5A524;">Ingresar como Trabajador / Profesional</div>
+              <div style="font-size: 0.78rem; color: #CBD5E1; margin-top: 2px;">Elegir plan de suscripción, recibir solicitudes y cobrar en custodia</div>
+            </div>
+            <span style="font-size: 1.1rem; font-weight: 800; color: #F5A524;">→</span>
+          </button>
         </div>
       </div>
     </div>

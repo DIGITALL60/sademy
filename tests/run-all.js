@@ -66,6 +66,12 @@ assert.ok(!clientApp.includes("password === 'admin123'"), 'Client JS must not co
 
 const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 assert.ok(!indexHtml.includes('Demo: simular trabajo terminado'), 'Tracking CTA must not show Demo label');
+assert.ok(indexHtml.includes('modal-google-role-choice'), 'Post-Google role choice modal must exist');
+assert.ok(indexHtml.includes('google-role-pill-client') && indexHtml.includes('google-role-pill-pro'), 'Google auth modal must allow choosing Cliente vs Trabajador');
+assert.ok(indexHtml.includes('sp-pc-role-badge') && indexHtml.includes('sp-mob-role-pill'), 'Header must display clear active role badge');
+assert.ok(indexHtml.includes('pro-sub-onboarding-banner'), 'Subscription modal must support Worker onboarding mode');
+assert.ok(clientApp.includes('function submitGoogleProDniAndProceed'), 'Google Pro DNI form handler must exist');
+assert.ok(clientApp.includes("document.body.classList.add('sp-shell-active')"), 'UI shell must preserve sp-shell-active');
 
 // 6. Vercel Hobby Serverless Function Limit Guard (max 12 functions, consolidated to api/router.js)
 function collectJsFiles(dir) {
@@ -115,6 +121,25 @@ async function testVercelRouter() {
   const resMissing = makeMockRes();
   await router({ method: 'GET', url: '/api/router?__path=nonexistent', query: { __path: 'nonexistent' }, headers: {} }, resMissing);
   assert.strictEqual(resMissing.statusCode, 404);
+
+  // Google Auth endpoint check (restore database.json afterwards so repo stays clean)
+  const dbPath = path.join(__dirname, '..', 'data', 'database.json');
+  const dbBackup = fs.readFileSync(dbPath, 'utf8');
+  try {
+    const resGooglePro = makeMockRes();
+    await router({
+      method: 'POST',
+      url: '/api/router?__path=auth/google',
+      query: { __path: 'auth/google' },
+      headers: { 'content-type': 'application/json' },
+      body: { email: 'google-worker-test@gmail.com', name: 'Carlos Tester', role: 'pro', trade: 'Electricista Matriculado', dni: '38491204', phone: '3534112233' }
+    }, resGooglePro);
+    assert.ok(resGooglePro.statusCode === 200 || resGooglePro.statusCode === 201, '/api/auth/google pro must succeed');
+    assert.strictEqual(resGooglePro.body.user.role, 'pro');
+    assert.ok(resGooglePro.body.token, '/api/auth/google must issue JWT token');
+  } finally {
+    fs.writeFileSync(dbPath, dbBackup, 'utf8');
+  }
 
   console.log('ALL UNIT & SECURITY ASSERTIONS PASSED (100%)!');
 }

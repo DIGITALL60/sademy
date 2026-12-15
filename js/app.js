@@ -1131,9 +1131,16 @@ document.addEventListener('DOMContentLoaded', () => {
   renderMyOrdersModalList();
   renderPriceEstimator('plomeria');
 
-  // Inicializar por defecto como Visitante (Marketplace Público Screen 2)
-  localStorage.setItem('sademy_apartado', 'guest');
-  switchApartado('guest', true);
+  // Mantener sesión autenticada si existe, o iniciar como Visitante en sp-shell-active
+  document.body.classList.add('sp-shell-active');
+  if (appState.currentUser && appState.currentUser.role && appState.currentUser.role !== 'guest') {
+    appState.currentRole = appState.currentUser.role;
+    updateNavAuthState();
+    syncPlanEverywhere();
+  } else {
+    localStorage.setItem('sademy_apartado', 'guest');
+    switchApartado('guest', true);
+  }
 });
 
 // Registro del Service Worker para PWA
@@ -1658,6 +1665,8 @@ function logoutUser() {
   appState.currentUser = null;
   appState.currentRole = 'guest';
   appState.authToken = null;
+  currentGoogleTargetRole = 'ask';
+  pendingGoogleAccountData = null;
   saveAppState();
 
   switchApartado('guest');
@@ -1721,13 +1730,13 @@ function switchRegisterRole(role) {
     if (clientTab) clientTab.classList.remove('active');
     if (proForm) proForm.style.display = 'flex';
     if (clientForm) clientForm.style.display = 'none';
-    if (regGoogleBtnText) regGoogleBtnText.textContent = 'Continuar con Google';
+    if (regGoogleBtnText) regGoogleBtnText.textContent = 'Continuar con Google como Trabajador / Pro';
   } else {
     if (clientTab) clientTab.classList.add('active');
     if (proTab) proTab.classList.remove('active');
     if (clientForm) clientForm.style.display = 'flex';
     if (proForm) proForm.style.display = 'none';
-    if (regGoogleBtnText) regGoogleBtnText.textContent = 'Continuar con Google';
+    if (regGoogleBtnText) regGoogleBtnText.textContent = 'Continuar con Google como Cliente';
   }
 }
 
@@ -1970,10 +1979,14 @@ async function submitRegister(role) {
       closeAuthModal();
       updateNavAuthState();
       syncPlanEverywhere();
-      showToast('¡Registro Exitoso!', `Bienvenido a Sademy, ${data.user.name}.`);
+      showToast('¡Registro Exitoso!', `Bienvenido a Sademy, ${data.user.name} (${isPro ? 'Trabajador / Pro' : 'Cliente'}).`);
       if (isPro) {
-        showToast('Validación Biométrica Requerida', 'Paso 2/2: Posicioná tu rostro de frente para la captura automática de tu foto de perfil.');
-        setTimeout(() => startFaceIdOnboarding(data.user), 450);
+        if (window.SademyPP && typeof window.SademyPP.openProPanel === 'function') {
+          window.SademyPP.openProPanel('suscripcion');
+        }
+        setTimeout(() => openProSubscriptionsModal({ onboarding: true }), 350);
+      } else if (window.SademyPP && typeof window.SademyPP.switchBottomNav === 'function') {
+        window.SademyPP.switchBottomNav('inicio');
       }
       return;
     } else {
@@ -2003,10 +2016,14 @@ async function submitRegister(role) {
     saveAppState();
     closeAuthModal();
     updateNavAuthState();
-    showToast('¡Cuenta Creada!', `Bienvenido/a a Sademy, ${newUser.name}.`);
+    showToast('¡Cuenta Creada!', `Bienvenido/a a Sademy, ${newUser.name} (${isPro ? 'Trabajador / Pro' : 'Cliente'}).`);
     if (isPro) {
-      showToast('Validación Biométrica Requerida', 'Paso 2/2: Posicioná tu rostro de frente para la captura automática de tu foto de perfil.');
-      setTimeout(() => startFaceIdOnboarding(newUser), 450);
+      if (window.SademyPP && typeof window.SademyPP.openProPanel === 'function') {
+        window.SademyPP.openProPanel('suscripcion');
+      }
+      setTimeout(() => openProSubscriptionsModal({ onboarding: true }), 350);
+    } else if (window.SademyPP && typeof window.SademyPP.switchBottomNav === 'function') {
+      window.SademyPP.switchBottomNav('inicio');
     }
   } finally {
     if (btn) {
@@ -2019,7 +2036,8 @@ async function submitRegister(role) {
 // ============================================================================
 // GOOGLE IDENTITY SERVICES (GIS) & AUTENTICACIÓN CON GMAIL DEL DISPOSITIVO
 // ============================================================================
-let currentGoogleTargetRole = 'client';
+let currentGoogleTargetRole = 'ask';
+let pendingGoogleAccountData = null;
 
 // Configuración de Google Identity Services
 const GOOGLE_CONFIG = {
@@ -2052,8 +2070,8 @@ function initGoogleIdentityServices() {
       google.accounts.id.initialize({
         client_id: GOOGLE_CONFIG.clientId,
         callback: handleGoogleCredentialResponse,
-        auto_select: true,
-        cancel_on_tap_outside: false
+        auto_select: false,
+        cancel_on_tap_outside: true
       });
 
       // Renderizar botones oficiales en slots si existen
@@ -2126,18 +2144,23 @@ function handleGoogleCredentialResponse(response) {
   const liveAvatar = payload.picture || 'assets/mascot.jpg';
   const liveSub = payload.sub;
 
+  const explicitRole = (currentGoogleTargetRole === 'client' || currentGoogleTargetRole === 'pro')
+    ? currentGoogleTargetRole
+    : 'ask';
+
   completeGoogleSessionRegistration({
     email: liveEmail,
     name: liveName,
     avatar: liveAvatar,
     googleId: liveSub,
+    role: explicitRole,
     verifiedBy: 'Google Identity Services (One Tap Oficial)'
   });
 }
 
 // Abrir la ventana emergente OFICIAL de Google (accounts.google.com)
-function openOfficialGoogleOAuthPopup(targetRole = 'client') {
-  currentGoogleTargetRole = targetRole || currentRegisterRole || 'client';
+function openOfficialGoogleOAuthPopup(targetRole = 'ask') {
+  currentGoogleTargetRole = (targetRole === 'client' || targetRole === 'pro') ? targetRole : 'ask';
 
   // 1. Intentar con el Token Client oficial de Google Identity Services
   if (window.google && window.google.accounts && window.google.accounts.oauth2 && GOOGLE_CONFIG.hasValidClientId()) {
@@ -2158,6 +2181,7 @@ function openOfficialGoogleOAuthPopup(targetRole = 'client') {
                 name: profile.name || profile.given_name || profile.email.split('@')[0],
                 avatar: profile.picture || 'assets/mascot.jpg',
                 googleId: profile.sub,
+                role: currentGoogleTargetRole,
                 verifiedBy: 'Google OAuth 2.0 Oficial (accounts.google.com)'
               });
             } catch (err) {
@@ -2176,22 +2200,15 @@ function openOfficialGoogleOAuthPopup(targetRole = 'client') {
     }
   }
 
-  // 2. Si Google One Tap está disponible
-  if (window.google && window.google.accounts && window.google.accounts.id && GOOGLE_CONFIG.hasValidClientId()) {
-    try {
-      window.google.accounts.id.prompt();
-    } catch (e) { }
-  }
-
-  // 3. Fallback instantáneo con selector adaptativo
+  // 2. Fallback instantáneo con selector adaptativo que incluye elección explícita de rol
   openGoogleAuthModal(currentGoogleTargetRole);
 }
 
 // Disparador principal cuando el usuario toca "Continuar con Google"
-function triggerGoogleDeviceSignIn(targetRole = 'client') {
+function triggerGoogleDeviceSignIn(targetRole = 'ask') {
   triggerHapticFeedback();
   playPop();
-  currentGoogleTargetRole = targetRole || currentRegisterRole || 'client';
+  currentGoogleTargetRole = (targetRole === 'client' || targetRole === 'pro') ? targetRole : 'ask';
 
   // Cerrar modal de login regular
   closeAuthModal();
@@ -2207,9 +2224,55 @@ const GOOGLE_DEVICE_ACCOUNT = {
   avatar: 'assets/mascot.jpg'
 };
 
+function syncGoogleAuthRolePills() {
+  const pillClient = document.getElementById('google-role-pill-client');
+  const pillPro = document.getElementById('google-role-pill-pro');
+  const promptLabel = document.getElementById('google-role-prompt-label');
+  const modalTitle = document.getElementById('google-auth-modal-title');
+  const btnText = document.getElementById('google-btn-continue-text');
+  const activeName = document.getElementById('google-card-name')?.textContent || GOOGLE_DEVICE_ACCOUNT.name;
+
+  if (pillClient) {
+    const isClient = currentGoogleTargetRole === 'client';
+    pillClient.style.borderColor = isClient ? '#12795A' : '#CBD5E1';
+    pillClient.style.background = isClient ? '#DDF3EA' : '#FFFFFF';
+    pillClient.style.boxShadow = isClient ? '0 0 0 2px rgba(18,121,90,0.18)' : 'none';
+  }
+  if (pillPro) {
+    const isPro = currentGoogleTargetRole === 'pro';
+    pillPro.style.borderColor = isPro ? '#131B22' : '#CBD5E1';
+    pillPro.style.background = isPro ? '#FFF3D6' : '#FFFFFF';
+    pillPro.style.boxShadow = isPro ? '0 0 0 2px rgba(245,165,36,0.28)' : 'none';
+  }
+  if (promptLabel) {
+    promptLabel.textContent = currentGoogleTargetRole === 'ask'
+      ? 'Elegí primero si ingresás como Cliente o Trabajador *'
+      : (currentGoogleTargetRole === 'pro' ? 'Ingresarás como Trabajador / Profesional' : 'Ingresarás como Cliente');
+    promptLabel.style.color = currentGoogleTargetRole === 'ask' ? '#B45309' : '#0C5E45';
+  }
+  if (modalTitle) {
+    modalTitle.textContent = currentGoogleTargetRole === 'pro'
+      ? 'Ingresar como Trabajador con Google'
+      : (currentGoogleTargetRole === 'client' ? 'Ingresar como Cliente con Google' : 'Elegí tu rol y continuá con Google');
+  }
+  if (btnText) {
+    const suffix = currentGoogleTargetRole === 'pro'
+      ? ' · Trabajador PRO'
+      : (currentGoogleTargetRole === 'client' ? ' · Cliente' : '');
+    btnText.textContent = `Continuar como ${activeName}${suffix}`;
+  }
+}
+
+function setGoogleAuthRole(role) {
+  triggerHapticFeedback();
+  playPop();
+  currentGoogleTargetRole = role === 'pro' ? 'pro' : 'client';
+  syncGoogleAuthRolePills();
+}
+
 // Abrir la hoja/modal de Google para acceder en 1 Clic con la cuenta del dispositivo
-function openGoogleAuthModal(targetRole = 'client') {
-  currentGoogleTargetRole = targetRole || currentRegisterRole || 'client';
+function openGoogleAuthModal(targetRole = 'ask') {
+  currentGoogleTargetRole = (targetRole === 'client' || targetRole === 'pro') ? targetRole : 'ask';
 
   const modal = document.getElementById('modal-google-auth');
   const loading = document.getElementById('google-auth-loading-state');
@@ -2220,13 +2283,6 @@ function openGoogleAuthModal(targetRole = 'client') {
   if (main) main.style.display = 'block';
   if (altForm) altForm.style.display = 'none';
 
-  const modalTitle = document.getElementById('google-auth-modal-title');
-  if (modalTitle) {
-    modalTitle.textContent = currentGoogleTargetRole === 'pro'
-      ? 'Registrarme como Profesional con Google'
-      : 'Acceder a Sademy con Google';
-  }
-
   // Obtener cuenta guardada o cuenta del dispositivo
   const activeEmail = localStorage.getItem('sademy_google_email') || GOOGLE_DEVICE_ACCOUNT.email;
   const activeName = localStorage.getItem('sademy_google_name') || GOOGLE_DEVICE_ACCOUNT.name;
@@ -2234,13 +2290,12 @@ function openGoogleAuthModal(targetRole = 'client') {
   const nameEl = document.getElementById('google-card-name');
   const emailEl = document.getElementById('google-card-email');
   const avatarEl = document.getElementById('google-avatar-initial');
-  const btnText = document.getElementById('google-btn-continue-text');
 
   if (nameEl) nameEl.textContent = activeName;
   if (emailEl) emailEl.textContent = activeEmail;
   if (avatarEl) avatarEl.textContent = (activeName[0] || 'S').toUpperCase();
-  if (btnText) btnText.textContent = `Continuar como ${activeName}`;
 
+  syncGoogleAuthRolePills();
   if (modal) modal.classList.add('active');
 }
 
@@ -2289,6 +2344,11 @@ function executeGoogleAccountChoice(mode = 'primary') {
   localStorage.setItem('sademy_google_email', chosenEmail);
   localStorage.setItem('sademy_google_name', chosenName);
 
+  if (currentGoogleTargetRole !== 'client' && currentGoogleTargetRole !== 'pro') {
+    showToast('Elegí cómo ingresás', 'Tocá "Soy Cliente" o "Soy Trabajador" arriba antes de continuar.');
+    return;
+  }
+
   // Mostrar estado animado de conexión de Google
   const loading = document.getElementById('google-auth-loading-state');
   const main = document.getElementById('google-auth-main-state');
@@ -2296,41 +2356,190 @@ function executeGoogleAccountChoice(mode = 'primary') {
 
   if (main) main.style.display = 'none';
   if (loading) loading.style.display = 'block';
-  if (loadingText) loadingText.textContent = `Iniciando sesión con ${chosenName}...`;
+  if (loadingText) loadingText.textContent = `Ingresando como ${currentGoogleTargetRole === 'pro' ? 'Trabajador' : 'Cliente'} (${chosenName})...`;
 
-  // Autenticación fluida e instantánea (400ms)
+  // Autenticación fluida e instantánea (380ms)
   setTimeout(() => {
     completeGoogleSessionRegistration({
       email: chosenEmail,
       name: chosenName,
       avatar: 'assets/mascot.jpg',
       googleId: 'usr-google-' + Date.now().toString(36),
+      role: currentGoogleTargetRole,
       verifiedBy: 'Google Identity (1-Clic)'
     });
-  }, 420);
+  }, 380);
 }
 
-// Completar la sesión de Google y entrar directamente al apartado ("de una")
-function completeGoogleSessionRegistration(googleData) {
-  playSuccessChime();
+function openGoogleRoleChoiceModal(googleData) {
+  pendingGoogleAccountData = googleData;
+  const modal = document.getElementById('modal-google-role-choice');
+  const avatarEl = document.getElementById('google-role-choice-avatar');
+  const nameEl = document.getElementById('google-role-choice-name');
+  const emailEl = document.getElementById('google-role-choice-email');
 
-  const role = currentGoogleTargetRole || 'client';
+  if (avatarEl) avatarEl.src = googleData.avatar || 'assets/mascot.jpg';
+  if (nameEl) nameEl.textContent = googleData.name || 'Usuario Google';
+  if (emailEl) emailEl.textContent = googleData.email || '';
+  if (modal) modal.classList.add('active');
+}
+
+function closeGoogleRoleChoiceModal() {
+  const modal = document.getElementById('modal-google-role-choice');
+  if (modal) modal.classList.remove('active');
+}
+
+function confirmPendingGoogleRole(chosenRole) {
+  triggerHapticFeedback();
+  playPop();
+  const data = pendingGoogleAccountData;
+  pendingGoogleAccountData = null;
+  closeGoogleRoleChoiceModal();
+  if (!data) return;
+  currentGoogleTargetRole = chosenRole === 'pro' ? 'pro' : 'client';
+  data.role = currentGoogleTargetRole;
+  completeGoogleSessionRegistration(data);
+}
+
+function openGoogleProDniModal(user) {
+  const active = user || appState.currentUser;
+  if (!active) return;
+  const av = document.getElementById('google-pro-avatar-preview');
+  const nameEl = document.getElementById('google-pro-name-preview');
+  const emailEl = document.getElementById('google-pro-email-preview');
+  const phoneEl = document.getElementById('google-pro-phone');
+  const dniEl = document.getElementById('google-pro-dni');
+  if (av) av.src = active.avatar || 'assets/marcos.jpg';
+  if (nameEl) nameEl.textContent = active.name || 'Trabajador Sademy';
+  if (emailEl) emailEl.textContent = active.email || '';
+  if (phoneEl && active.phone) phoneEl.value = active.phone;
+  if (dniEl && active.dni) dniEl.value = active.dni;
+  const modal = document.getElementById('modal-google-pro-dni');
+  if (modal) modal.classList.add('active');
+}
+
+function closeGoogleProDniModal() {
+  const modal = document.getElementById('modal-google-pro-dni');
+  if (modal) modal.classList.remove('active');
+}
+
+async function submitGoogleProDniAndProceed() {
+  triggerHapticFeedback();
+  playPop();
+  const dni = (document.getElementById('google-pro-dni')?.value || '').trim();
+  const trade = (document.getElementById('google-pro-trade')?.value || 'Electricista Matriculado').trim();
+  const phone = (document.getElementById('google-pro-phone')?.value || '').trim();
+  const matricula = (document.getElementById('google-pro-matricula')?.value || '').trim();
+
+  if (!dni || !phone) {
+    showToast('Datos requeridos', 'Completá tu DNI y WhatsApp para activar tu cuenta de trabajador.');
+    return;
+  }
+
+  if (appState.currentUser) {
+    appState.currentUser.dni = dni;
+    appState.currentUser.trade = trade;
+    appState.currentUser.phone = phone;
+    appState.currentUser.matricula = matricula;
+    appState.currentUser.proDniCompleted = true;
+    saveAppState();
+  }
+  localStorage.setItem('sademy_user_wa_phone', phone);
+
+  try {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: appState.currentUser?.email,
+        name: appState.currentUser?.name,
+        avatar: appState.currentUser?.avatar,
+        role: 'pro',
+        trade,
+        dni,
+        phone,
+        matricula
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token) appState.authToken = data.token;
+      if (data.user) appState.currentUser = Object.assign({}, appState.currentUser, data.user);
+      saveAppState();
+    }
+  } catch (_) {}
+
+  closeGoogleProDniModal();
+  if (typeof updateNavAuthState === 'function') updateNavAuthState();
+  if (typeof syncPlanEverywhere === 'function') syncPlanEverywhere();
+  if (window.SademyPP && typeof window.SademyPP.openProPanel === 'function') {
+    window.SademyPP.openProPanel('suscripcion');
+  }
+  setTimeout(() => {
+    openProSubscriptionsModal({ onboarding: true });
+  }, 220);
+}
+
+// Completar la sesión de Google permaneciendo SIEMPRE en la interfaz configurada
+async function completeGoogleSessionRegistration(googleData) {
+  const chosenRole = googleData.role === 'ask'
+    ? 'ask'
+    : ((googleData.role === 'client' || googleData.role === 'pro')
+        ? googleData.role
+        : ((currentGoogleTargetRole === 'client' || currentGoogleTargetRole === 'pro') ? currentGoogleTargetRole : 'ask'));
+
+  // Si todavía no eligió Cliente vs Trabajador (ej. Google popup directo o One Tap desde Login), preguntar antes de entrar
+  if (chosenRole === 'ask') {
+    closeGoogleAuthModal();
+    closeAuthModal();
+    openGoogleRoleChoiceModal(googleData);
+    return;
+  }
+
+  currentGoogleTargetRole = 'ask';
+
+  playSuccessChime();
+  const role = chosenRole;
   const isPro = role === 'pro';
 
-  const user = {
+  let user = {
     id: googleData.googleId || ('usr-google-' + Date.now().toString(36)),
     name: googleData.name,
     email: googleData.email,
     avatar: googleData.avatar || (isPro ? 'assets/marcos.jpg' : 'assets/mascot.jpg'),
-    role: role,
+    role,
     roleLabel: isPro ? 'Profesional Verificado Pro' : 'Cliente Verificado',
-    roleTag: isPro ? 'Pro Verificado' : 'Google Verificado',
-    tagBg: '#ECFDF5',
-    tagColor: '#065F46',
+    roleTag: isPro ? 'Trabajador PRO' : 'Cliente',
+    tagBg: isPro ? '#FFF3D6' : '#DDF3EA',
+    tagColor: isPro ? '#8A5A00' : '#0C5E45',
     verified: true,
     googleAuth: true,
+    proPlan: 'basic',
+    billingCycle: 'monthly',
+    proQuotesUsedThisMonth: 0,
+    proTeamMembers: [],
     token: 'gis_live_' + Math.random().toString(36).substring(2)
   };
+
+  try {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: googleData.email,
+        name: googleData.name,
+        avatar: googleData.avatar,
+        googleId: googleData.googleId,
+        verifiedBy: googleData.verifiedBy || 'Google OAuth',
+        role
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.user) user = Object.assign({}, user, data.user);
+      if (data.token) appState.authToken = data.token;
+    }
+  } catch (_) {}
 
   appState.currentUser = user;
   appState.currentRole = role;
@@ -2339,15 +2548,40 @@ function completeGoogleSessionRegistration(googleData) {
 
   closeGoogleAuthModal();
   closeAuthModal();
+  closeGoogleRoleChoiceModal();
 
-  // Llevar inmediatamente al usuario a su espacio de trabajo ("de una")
-  switchApartado(role);
+  // Mantener SIEMPRE el shell configurado (sp-shell-active) sin saltar al apartado viejo
+  document.body.classList.add('sp-shell-active');
+  ['guest', 'client', 'pro', 'admin'].forEach(k => {
+    const v = document.getElementById(`apartado-view-${k}`);
+    if (v) v.style.display = k === 'guest' ? 'block' : 'none';
+  });
+
   updateNavAuthState();
+  syncPlanEverywhere();
 
-  showToast(
-    `¡Bienvenido/a, ${googleData.name}!`,
-    `Sesión iniciada con la cuenta de Google (${googleData.email}) verificada.`
-  );
+  if (isPro) {
+    if (window.SademyPP && typeof window.SademyPP.openProPanel === 'function') {
+      window.SademyPP.openProPanel('suscripcion');
+    }
+    showToast(
+      `Ingresaste como Trabajador · ${user.name}`,
+      'Completá tus datos y elegí tu plan de suscripción para comenzar.'
+    );
+    if (!user.proDniCompleted) {
+      setTimeout(() => openGoogleProDniModal(user), 250);
+    } else if (!user.proOnboarded) {
+      setTimeout(() => openProSubscriptionsModal({ onboarding: true }), 250);
+    }
+  } else {
+    if (window.SademyPP && typeof window.SademyPP.switchBottomNav === 'function') {
+      window.SademyPP.switchBottomNav('inicio');
+    }
+    showToast(
+      `Ingresaste como Cliente · ¡Bienvenido/a, ${user.name}!`,
+      `Cuenta Google verificada (${user.email}). Ya podés solicitar profesionales.`
+    );
+  }
 }
 
 // Configuración opcional de Google Client ID (para developers / production)
@@ -5528,9 +5762,14 @@ function syncPlanEverywhere() {
 }
 window.syncPlanEverywhere = syncPlanEverywhere;
 
-function openProSubscriptionsModal() {
+let isProOnboardingPlanStep = false;
+
+function openProSubscriptionsModal(opts = {}) {
   triggerHapticFeedback();
   playPop();
+  isProOnboardingPlanStep = Boolean(opts && opts.onboarding);
+  const banner = document.getElementById('pro-sub-onboarding-banner');
+  if (banner) banner.style.display = isProOnboardingPlanStep ? 'flex' : 'none';
   updateSubscriptionPricingUI();
   highlightActiveSubscriptionCard();
   const modal = document.getElementById('modal-pro-subscriptions');
@@ -5538,6 +5777,7 @@ function openProSubscriptionsModal() {
 }
 
 function closeProSubscriptionsModal() {
+  isProOnboardingPlanStep = false;
   const modal = document.getElementById('modal-pro-subscriptions');
   if (modal) modal.classList.remove('active');
 }
@@ -5589,13 +5829,25 @@ function highlightActiveSubscriptionCard() {
   const btnGold = document.getElementById('btn-plan-gold');
   const btnPlat = document.getElementById('btn-plan-platinum');
 
-  if (btnBasic) btnBasic.textContent = currentPlan === 'basic' ? 'Plan Actual' : 'Cambiar a Plan Inicial';
-  if (btnGold) btnGold.textContent = currentPlan === 'gold' ? 'Plan Activo ✓' : 'Suscribirme a PRO Destacado';
-  if (btnPlat) btnPlat.textContent = currentPlan === 'platinum' ? 'Plan Activo ✓' : 'Activar Plan Empresa';
+  if (btnBasic) {
+    btnBasic.textContent = isProOnboardingPlanStep
+      ? 'Empezar gratis ($0/mes)'
+      : (currentPlan === 'basic' ? 'Plan Actual' : 'Cambiar a Plan Inicial');
+  }
+  if (btnGold) {
+    btnGold.textContent = (!isProOnboardingPlanStep && currentPlan === 'gold')
+      ? 'Plan Activo ✓'
+      : 'Suscribirme a PRO Destacado';
+  }
+  if (btnPlat) {
+    btnPlat.textContent = (!isProOnboardingPlanStep && currentPlan === 'platinum')
+      ? 'Plan Activo ✓'
+      : 'Activar Plan Empresa';
+  }
 
   ['basic', 'gold', 'platinum'].forEach(pid => {
     const card = document.getElementById(`plan-card-${pid}`);
-    if (card) card.classList.toggle('active-plan', pid === currentPlan);
+    if (card) card.classList.toggle('active-plan', !isProOnboardingPlanStep && pid === currentPlan);
   });
 }
 
@@ -5653,17 +5905,26 @@ async function selectProSubscription(planId) {
     }
   } catch (_) {}
 
+  const wasOnboarding = isProOnboardingPlanStep;
+  if (appState.currentUser) {
+    appState.currentUser.proOnboarded = true;
+    saveAppState();
+  }
+  isProOnboardingPlanStep = false;
   updateNavAuthState();
   syncPlanEverywhere();
 
   showToast(
     `¡${plan.name} Activado!`,
-    `Comisión ${plan.commissionPercent}% · ${plan.maxQuotesPerMonth === null ? 'Presupuestos ilimitados' : `${plan.maxQuotesPerMonth} presupuestos/mes`} · Liberación ${plan.payoutSlaLabel}.`
+    `Rol: Trabajador · Comisión ${plan.commissionPercent}% · ${plan.maxQuotesPerMonth === null ? 'Presupuestos ilimitados' : `${plan.maxQuotesPerMonth} presupuestos/mes`} · Liberación ${plan.payoutSlaLabel}.`
   );
 
   setTimeout(() => {
     closeProSubscriptionsModal();
-  }, 900);
+    if (wasOnboarding && window.SademyPP && typeof window.SademyPP.openProPanel === 'function') {
+      window.SademyPP.openProPanel('resumen');
+    }
+  }, 550);
 }
 
 // ============================================================================
@@ -7658,22 +7919,27 @@ function switchApartado(apartadoKey, skipScroll = false) {
     modeBadge.textContent = labels[apartadoKey] || 'Visitante';
   }
 
-  // 3. Mostrar el apartado seleccionado y ocultar los otros 3 (no se mezclan)
-  if (apartadoKey === 'guest') {
-    document.body.classList.add('sp-shell-active');
-  } else {
+  // 3. Mantener SIEMPRE la interfaz configurada (sp-shell-active) para guest/client/pro
+  if (apartadoKey === 'admin') {
     document.body.classList.remove('sp-shell-active');
-  }
-  validKeys.forEach(k => {
-    const view = document.getElementById(`apartado-view-${k}`);
-    if (view) {
-      if (k === apartadoKey) {
-        view.style.display = 'block';
-      } else {
-        view.style.display = 'none';
+    validKeys.forEach(k => {
+      const view = document.getElementById(`apartado-view-${k}`);
+      if (view) view.style.display = k === 'admin' ? 'block' : 'none';
+    });
+  } else {
+    document.body.classList.add('sp-shell-active');
+    validKeys.forEach(k => {
+      const view = document.getElementById(`apartado-view-${k}`);
+      if (view) view.style.display = k === 'guest' ? 'block' : 'none';
+    });
+    if (window.SademyPP) {
+      if (apartadoKey === 'pro' && typeof window.SademyPP.openProPanel === 'function') {
+        window.SademyPP.openProPanel('resumen');
+      } else if (apartadoKey === 'client' && typeof window.SademyPP.switchBottomNav === 'function') {
+        window.SademyPP.switchBottomNav('inicio');
       }
     }
-  });
+  }
 
   // 4. Sincronizar el usuario y rol en el estado global (appState)
   if (apartadoKey === 'guest') {

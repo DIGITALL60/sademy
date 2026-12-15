@@ -449,11 +449,56 @@ window.SademyPP = (function () {
     const adminBtn = document.getElementById('sp-pc-admin-btn');
     const loginBtn = document.getElementById('sp-pc-login-btn');
     const regBtn = document.getElementById('sp-pc-register-btn');
+    const pcRoleBadge = document.getElementById('sp-pc-role-badge');
+    const mobRolePill = document.getElementById('sp-mob-role-pill');
     const currentUser = typeof appState !== 'undefined' ? appState.currentUser : null;
     const role = typeof appState !== 'undefined' ? appState.currentRole : 'guest';
     const hasUser = Boolean(currentUser);
     const isPro = hasUser && (role === 'pro' || role === 'admin');
     const isAdmin = hasUser && role === 'admin' && Boolean(appState.authToken);
+    const activePlan = typeof getActiveUserPlan === 'function' ? getActiveUserPlan() : { name: 'Plan Inicial', id: 'basic' };
+
+    if (pcRoleBadge) {
+      if (hasUser && !isContextualFlow) {
+        pcRoleBadge.style.display = 'inline-flex';
+        if (isAdmin) {
+          pcRoleBadge.textContent = 'Admin HQ';
+          pcRoleBadge.style.background = '#131B22';
+          pcRoleBadge.style.color = '#F5A524';
+        } else if (role === 'pro') {
+          pcRoleBadge.textContent = `Trabajador · ${activePlan.name}`;
+          pcRoleBadge.style.background = activePlan.id === 'basic' ? '#EFE9D3' : '#FFF3D6';
+          pcRoleBadge.style.color = activePlan.id === 'basic' ? '#131B22' : '#8A5A00';
+        } else {
+          pcRoleBadge.textContent = 'Cliente';
+          pcRoleBadge.style.background = '#DDF3EA';
+          pcRoleBadge.style.color = '#0C5E45';
+        }
+      } else {
+        pcRoleBadge.style.display = 'none';
+      }
+    }
+
+    if (mobRolePill) {
+      if (hasUser) {
+        mobRolePill.style.display = 'inline-flex';
+        if (role === 'pro') {
+          mobRolePill.textContent = `Trabajador · ${activePlan.id === 'gold' ? 'PRO' : (activePlan.id === 'platinum' ? 'Empresa' : 'Inicial')}`;
+          mobRolePill.style.background = '#FFF3D6';
+          mobRolePill.style.color = '#8A5A00';
+        } else if (role === 'admin') {
+          mobRolePill.textContent = 'Admin';
+          mobRolePill.style.background = '#131B22';
+          mobRolePill.style.color = '#F5A524';
+        } else {
+          mobRolePill.textContent = 'Cliente';
+          mobRolePill.style.background = '#DDF3EA';
+          mobRolePill.style.color = '#0C5E45';
+        }
+      } else {
+        mobRolePill.style.display = 'none';
+      }
+    }
 
     if (ordersBtn) ordersBtn.style.display = hasUser && !isContextualFlow ? 'inline-flex' : 'none';
     if (proBtn) proBtn.style.display = isPro && !isContextualFlow ? 'inline-flex' : 'none';
@@ -2512,7 +2557,8 @@ window.SademyPP = (function () {
 
     const userSummary = document.getElementById('sp-cuenta-user-summary');
     if (userSummary) {
-      userSummary.textContent = u ? `Sesión activa: ${u.name} · ${u.roleTag || (isPro ? 'Profesional' : 'Cliente')} (${u.email})` : 'Ingresá con tu cuenta o registrate como cliente o profesional';
+      const roleWord = isAdmin ? 'Administrador HQ' : (isPro ? 'Trabajador / Profesional' : 'Cliente');
+      userSummary.textContent = u ? `Ingresaste como ${roleWord} · ${u.name} (${u.email})` : 'Ingresá con tu cuenta o registrate como cliente o trabajador';
     }
     const guestActs = document.getElementById('sp-cuenta-guest-actions');
     const authActs = document.getElementById('sp-cuenta-auth-actions');
