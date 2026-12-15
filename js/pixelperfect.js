@@ -1397,7 +1397,15 @@ window.SademyPP = (function () {
 
     const rList = document.getElementById('sp-pub-reviews-list');
     if (rList) {
-      rList.innerHTML = DEFAULT_REVIEWS.map(rev => `
+      const liveRevs = Array.isArray(pro.reviewsList) ? pro.reviewsList.map(r => ({
+        ini: getInitials(r.author || 'CL'),
+        name: esc(r.author || 'Cliente Sademy'),
+        meta: esc(r.date || 'Reciente'),
+        stars: Number(r.rating || 5),
+        text: esc(r.text || 'Servicio verificado con PIN.')
+      })) : [];
+      const mergedRevs = [...liveRevs, ...DEFAULT_REVIEWS];
+      rList.innerHTML = mergedRevs.map(rev => `
         <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-top:1px solid #EFE9D3;">
           <div class="sp-av-circle green" style="width:40px;height:40px;font-size:13px;">${rev.ini}</div>
           <div style="flex:1;min-width:0;">
@@ -1810,7 +1818,9 @@ window.SademyPP = (function () {
             <div style="display:flex;justify-content:space-between;color:#5B6670;"><span>Comisión Sademy (${plan.commissionPercent}% · ${plan.name})</span><b>-${formatARS(fee)}</b></div>
             <div style="display:flex;justify-content:space-between;color:#0C5E45;border-top:1px solid #E5DFCA;padding-top:6px;"><span>Plazo de acreditación</span><b>${plan.payoutSlaLabel}</b></div>
           </div>
-          <button type="button" class="sp-btn-pill-green" style="margin-top:14px;" onclick="SademyPP.withdrawProPanel()">Transferir ahora (${plan.payoutSlaLabel})</button>
+          <label style="display:block;margin-top:12px;font-size:12px;font-weight:800;color:#5B6670;">CBU / CVU / Alias Mercado Pago</label>
+          <input id="sp-pro-cbu-input" type="text" value="${esc((typeof appState !== 'undefined' && appState.currentUser?.payoutAlias) || 'marcos.electricista.mp')}" style="width:100%;margin-top:4px;border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700;">
+          <button type="button" class="sp-btn-pill-green" style="margin-top:12px;" onclick="SademyPP.withdrawProPanel()">Transferir ahora (${plan.payoutSlaLabel})</button>
         </div>
 
         <div class="sp-pro-box">
@@ -2234,17 +2244,50 @@ window.SademyPP = (function () {
     const amt = state.proPanel.withdrawable;
     const fee = Math.round(amt * plan.commissionRate);
     const net = Math.max(0, amt - fee);
+    const alias = document.getElementById('sp-pro-cbu-input')?.value.trim() || (typeof appState !== 'undefined' && appState.currentUser?.payoutAlias) || 'sademy.mp';
     state.proPanel.withdrawable = 0;
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      appState.currentUser.payoutAlias = alias;
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+    fetch('/api/professionals', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(typeof appState !== 'undefined' && appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify({
+        action: 'withdraw',
+        userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+        email: typeof appState !== 'undefined' ? appState.currentUser?.email : null,
+        proPlan: plan.id,
+        payoutAlias: alias,
+        amount: amt
+      })
+    }).catch(() => {});
     renderProPanel();
     if (typeof playSuccessChime === 'function') playSuccessChime();
     if (typeof showToast === 'function') {
-      showToast(`Retiro solicitado (${plan.payoutSlaLabel})`, `Bruto ${formatARS(amt)} · Comisión ${plan.commissionPercent}% (-${formatARS(fee)}) · Neto ${formatARS(net)} en camino a tu cuenta.`);
+      showToast(`Retiro a ${alias} (${plan.payoutSlaLabel})`, `Bruto ${formatARS(amt)} · Comisión ${plan.commissionPercent}% (-${formatARS(fee)}) · Neto ${formatARS(net)} programado.`);
     }
   }
 
   function uploadProInsurance() {
     safeFeedback();
     state.proPanel.insuranceUploaded = true;
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      appState.currentUser.insuranceVerified = true;
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+    fetch('/api/professionals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+        email: typeof appState !== 'undefined' ? appState.currentUser?.email : null,
+        insuranceVerified: true
+      })
+    }).catch(() => {});
     renderProPanel();
     if (typeof playSuccessChime === 'function') playSuccessChime();
     if (typeof showToast === 'function') {
@@ -2263,17 +2306,39 @@ window.SademyPP = (function () {
     if (b) state.proPanel.profileBio = b;
     if (z) state.proPanel.profileZone = z;
 
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      if (n) appState.currentUser.name = n;
+      if (t) appState.currentUser.trade = t;
+      if (b) appState.currentUser.bio = b;
+      if (z) appState.currentUser.zone = z;
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+    fetch('/api/professionals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+        email: typeof appState !== 'undefined' ? appState.currentUser?.email : null,
+        name: n,
+        trade: t,
+        bio: b,
+        zone: z
+      })
+    }).catch(() => {});
+
     const mobName = document.getElementById('sp-pro-mob-name');
     const mobSub = document.getElementById('sp-pro-mob-sub');
     if (mobName) mobName.textContent = state.proPanel.profileName;
-    if (mobSub) mobSub.textContent = `${state.proPanel.profileTrade} · Villa María`;
+    if (mobSub) mobSub.textContent = `${state.proPanel.profileTrade} · ${state.proPanel.profileZone || 'Villa María'}`;
 
     if (typeof PROFESSIONALS_DATA !== 'undefined') {
-      const marcos = PROFESSIONALS_DATA.find(item => item.id === 'pro-1');
-      if (marcos) {
-        if (n) marcos.name = n;
-        if (t) marcos.trade = t;
-        if (b) marcos.bio = b;
+      const targetEmail = (typeof appState !== 'undefined' && appState.currentUser?.email || '').toLowerCase();
+      const targetPro = PROFESSIONALS_DATA.find(item => (targetEmail && item.email === targetEmail) || item.id === 'pro-1');
+      if (targetPro) {
+        if (n) targetPro.name = n;
+        if (t) targetPro.trade = t;
+        if (b) targetPro.bio = b;
+        if (z) targetPro.zone = z;
       }
     }
     if (typeof playSuccessChime === 'function') playSuccessChime();

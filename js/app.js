@@ -2767,31 +2767,38 @@ function renderMyOrdersModalList(tab = currentOrdersModalTab) {
     const isCompleted = order.completed;
     const isCancelled = order.cancelled;
     const statusColor = isCancelled ? '#EF4444' : '#1A7A52';
-    const statusText = order.status || (isCancelled ? 'Cancelado' : (isCompleted ? 'Completado' : 'En curso'));
-    const proName = order.proName || (order.quotes && order.quotes[0]?.proName) || 'Matías Rojas';
+    const statusText = escapeHtml(order.status || (isCancelled ? 'Cancelado' : (isCompleted ? 'Completado' : 'En curso')));
+    const proName = order.hiredPro?.name || order.proName || (order.quotes && order.quotes[0]?.proName) || 'Matías Rojas';
     const thumb = order.thumbnail || (order.category === 'electricidad' ? 'assets/ventilador.jpg' : 'assets/termotanque.jpg');
+    const quotesCount = Array.isArray(order.quotes) ? order.quotes.length : 0;
+    const firstQuoteId = quotesCount > 0 ? order.quotes[0].id : '';
 
     return `
-      <div class="order-clean-card" onclick="closeMyOrdersModal(); openChatModal('${proName}')" style="background: #FFFFFF; border: 1.5px solid var(--color-border); border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: all 0.2s ease; box-shadow: var(--shadow-xs);">
-        <div style="display: flex; align-items: center; gap: 14px;">
-          <div style="width: 54px; height: 54px; border-radius: 14px; overflow: hidden; background: #E5DFD2; flex-shrink: 0;">
-            <img src="${thumb}" alt="${order.title}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='assets/termotanque.jpg'">
-          </div>
-          <div>
-            <h4 style="font-size: 0.98rem; font-weight: 800; color: #1A201C; margin: 0 0 3px;">
-              ${order.title}
-            </h4>
-            <div style="font-size: 0.8rem; color: #78716C; margin-bottom: 4px;">
-              ${order.categoryName || 'Plomería'} · ${order.date || 'Reciente'}
+      <div class="order-clean-card" style="background: #FFFFFF; border: 1.5px solid var(--color-border); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-xs);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <div style="width: 50px; height: 50px; border-radius: 14px; overflow: hidden; background: #E5DFD2; flex-shrink: 0;">
+              <img src="${thumb}" alt="${escapeHtml(order.title)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='assets/termotanque.jpg'">
             </div>
-            <div style="font-size: 0.76rem; font-weight: 700; color: ${statusColor}; display: flex; align-items: center; gap: 5px;">
-              <span style="width: 7px; height: 7px; border-radius: 50%; background: ${statusColor}; display: inline-block;"></span>
-              ${statusText}
+            <div style="min-width: 0;">
+              <h4 style="font-size: 0.96rem; font-weight: 800; color: #1A201C; margin: 0 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                ${escapeHtml(order.title)}
+              </h4>
+              <div style="font-size: 0.78rem; color: #78716C; margin-bottom: 3px;">
+                ${escapeHtml(order.categoryName || 'Oficio')} · ${escapeHtml(order.date || 'Reciente')}
+              </div>
+              <div style="font-size: 0.75rem; font-weight: 700; color: ${statusColor}; display: flex; align-items: center; gap: 5px;">
+                <span style="width: 7px; height: 7px; border-radius: 50%; background: ${statusColor}; display: inline-block;"></span>
+                ${statusText}
+              </div>
             </div>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid #F1ECE1; padding-top: 10px;">
+          ${quotesCount > 0 && !order.paid && firstQuoteId ? `<button type="button" class="btn btn-primary btn-sm" style="font-size: 0.76rem; padding: 6px 12px;" onclick="closeMyOrdersModal(); openQuoteDetailModal('${firstQuoteId}');">Ver presupuesto (${quotesCount})</button>` : ''}
+          ${order.paid && !isCompleted ? `<button type="button" class="btn btn-primary btn-sm" style="font-size: 0.76rem; padding: 6px 12px; background: #065F46;" onclick="closeMyOrdersModal(); releasePaymentPrompt('${order.id}');">Liberar con PIN</button>` : ''}
+          <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.76rem; padding: 6px 12px;" onclick="closeMyOrdersModal(); openChatModal('${escapeHtml(proName)}')">Chatear</button>
+          <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.76rem; padding: 6px 12px;" onclick="closeMyOrdersModal(); openInvoiceModalForOrder('${order.id}')">Comprobante</button>
         </div>
       </div>
     `;
@@ -4132,6 +4139,15 @@ function openChatModal(proName = 'Matías Rojas') {
   renderChatMessages();
   const modal = document.getElementById('modal-chat');
   if (modal) modal.classList.add('active');
+  fetch(`/api/chat?thread=${encodeURIComponent(proName)}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && Array.isArray(data.messages) && data.messages.length > 0) {
+        appState.chatThreads[proName] = data.messages.map(m => ({ ...m, text: escapeHtml(m.text) }));
+        if (currentChatWorker === proName) renderChatMessages();
+      }
+    })
+    .catch(() => {});
 }
 
 function closeChatModal() {
@@ -4179,12 +4195,33 @@ function renderChatMessages() {
   container.scrollTop = container.scrollHeight;
 }
 
-function sendChatMessage() {
+async function sendChatMessage() {
   triggerHapticFeedback();
   const input = document.getElementById('chat-input-field');
   if (!input) return;
-  const text = input.value.trim();
-  if (!text) return;
+  const rawText = input.value.trim();
+  if (!rawText) return;
+
+  const hasPaidCustody = Boolean(
+    (appState.orders || []).some(o => o.paid && !o.completed && o.hiredPro?.name === currentChatWorker) ||
+    (window.SademyPP && window.SademyPP.state?.activeOrder?.proName === currentChatWorker)
+  );
+
+  // Enmascarado antifraude client + server antes del pago en custodia
+  let finalMsg = rawText;
+  let wasMasked = false;
+  if (!hasPaidCustody) {
+    const phonePat = /(\+?\d[\d\s\-().]{6,}\d)/g;
+    const mailPat = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+    if (phonePat.test(finalMsg)) {
+      wasMasked = true;
+      finalMsg = finalMsg.replace(phonePat, '[Teléfono protegido hasta confirmar Custodia]');
+    }
+    if (mailPat.test(finalMsg)) {
+      wasMasked = true;
+      finalMsg = finalMsg.replace(mailPat, '[Correo protegido hasta confirmar Custodia]');
+    }
+  }
 
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -4194,27 +4231,45 @@ function sendChatMessage() {
   }
 
   appState.chatThreads[currentChatWorker].push({
-    sender: 'client',
-    text: text,
+    sender: appState.currentRole === 'pro' ? 'worker' : 'client',
+    text: escapeHtml(finalMsg),
     time: timeStr
   });
+
+  if (wasMasked) {
+    appState.chatThreads[currentChatWorker].push({
+      sender: 'system',
+      text: 'Por seguridad antifraude y para mantener tu Garantía de 6 meses, los teléfonos se habilitan al confirmar la custodia Escrow.',
+      time: timeStr
+    });
+  }
 
   input.value = '';
   renderChatMessages();
   saveAppState();
   playPop();
 
-  // Respuesta contextual simulada y persistente
-  setTimeout(() => {
-    playPop();
-    appState.chatThreads[currentChatWorker].push({
-      sender: 'worker',
-      text: '¡Perfecto! Ya registré tu consulta y en breve te paso más detalles para coordinar.',
-      time: timeStr
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        thread: currentChatWorker,
+        sender: appState.currentRole === 'pro' ? 'worker' : 'client',
+        clientName: appState.currentUser?.name,
+        hasPaidCustody,
+        text: rawText
+      })
     });
-    renderChatMessages();
-    saveAppState();
-  }, 1000);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.messages)) {
+        appState.chatThreads[currentChatWorker] = data.messages.map(m => ({ ...m, text: escapeHtml(m.text) }));
+        renderChatMessages();
+        saveAppState();
+      }
+    }
+  } catch (_) {}
 }
 
 // ============================================================================
@@ -8052,6 +8107,37 @@ window.openLegalModal = openLegalModal;
 window.closeLegalModal = closeLegalModal;
 window.switchLegalTab = switchLegalTab;
 window.SademyLegal = SademyLegal;
+
+async function exportInvestorReportCsv() {
+  const m = appState.adminMetrics || {};
+  const gmv = m.gmv || 0;
+  const fees = m.feesCollected || 0;
+  const takeRate = gmv > 0 ? ((fees / gmv) * 100).toFixed(2) : '0.00';
+  const rows = [
+    ['Metrica', 'Valor', 'Moneda/Unidad'],
+    ['GMV Acumulado', gmv, 'ARS'],
+    ['Comisiones Cobradas (Net Revenue)', fees, 'ARS'],
+    ['Take Rate Efectivo', takeRate, '%'],
+    ['Escrow Activo en Custodia', m.escrowActive || 0, 'ARS'],
+    ['Suscriptores PRO Activos', m.proSubsCount || 0, 'Cuentas'],
+    ['Ordenes Totales', (appState.orders || []).length, 'Ordenes'],
+    ['Ordenes Completadas', (appState.orders || []).filter(o => o.completed).length, 'Ordenes']
+  ];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sademy-investor-report-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (typeof showToast === 'function') {
+    showToast('Reporte CSV exportado', 'Métricas GMV, Take Rate, MRR y Escrow listas para Data Room.');
+  }
+}
+window.exportInvestorReportCsv = exportInvestorReportCsv;
 
 document.addEventListener('DOMContentLoaded', () => {
   SademyLegal.initCookieConsentBanner();

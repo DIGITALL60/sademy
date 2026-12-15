@@ -38,6 +38,7 @@ const API_ROUTES = {
   '/api/auth/forgot-password': api.handleAuthForgotPassword,
   '/api/auth/privacy': api.handleAuthPrivacy,
   '/api/orders': api.handleOrders,
+  '/api/chat': api.handleChat,
   '/api/subscriptions': api.handleSubscriptions,
   '/api/professionals': api.handleProfessionals,
   '/api/mercadopago/create-preference': api.handleCreatePreference,

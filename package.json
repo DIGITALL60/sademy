@@ -1,0 +1,13 @@
+{
+  "name": "sademy",
+  "version": "1.0.0",
+  "description": "Sademy - Marketplace de Servicios y Oficios Verificados con Custodia Escrow y Suscripciones PRO",
+  "private": true,
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node tests/run-all.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
