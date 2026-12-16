@@ -1460,6 +1460,41 @@ function openProDashboardModal(initialTab = 'crm', initialCrmSubTab = 'balance')
 
   triggerHapticFeedback();
   playPop();
+
+  if (document.body.classList.contains('sp-shell-active') && window.SademyPP) {
+    if (initialTab === 'oportunidades') {
+      window.SademyPP.openProPanel('solicitudes');
+      return;
+    }
+    if (initialTab === 'membresia') {
+      window.SademyPP.openProPanel('suscripcion');
+      return;
+    }
+    if (initialTab === 'billetera') {
+      window.SademyPP.state.cobrosSubTab = 'movimientos';
+      window.SademyPP.openProPanel('cobros');
+      return;
+    }
+    if (initialTab === 'cotizaciones') {
+      window.SademyPP.state.cobrosSubTab = 'facturas';
+      window.SademyPP.openProPanel('cobros');
+      return;
+    }
+    if (initialTab === 'crm') {
+      if (initialCrmSubTab === 'clientes' || initialCrmSubTab === 'trabajos') {
+        window.SademyPP.state.clientesSubTab = 'clientes';
+        window.SademyPP.openProPanel('clientes');
+      } else {
+        const map = { balance: 'finanzas', gastos: 'gastos', premios: 'premios', facturas: 'facturas' };
+        window.SademyPP.state.cobrosSubTab = map[initialCrmSubTab] || 'finanzas';
+        window.SademyPP.openProPanel('cobros');
+      }
+      return;
+    }
+    window.SademyPP.openProPanel('resumen');
+    return;
+  }
+
   if (initialTab === 'crm' && initialCrmSubTab) {
     currentCrmSubTab = initialCrmSubTab;
   }
@@ -1533,6 +1568,10 @@ function withdrawProFunds() {
 function openClientWarrantyModal() {
   triggerHapticFeedback();
   playPop();
+  if (document.body.classList.contains('sp-shell-active') && window.SademyPP) {
+    window.SademyPP.goScreen('garantia');
+    return;
+  }
   const modal = document.getElementById('modal-client-warranty');
   if (modal) modal.classList.add('active');
 }
@@ -2731,6 +2770,10 @@ let currentWizardStep = 1;
 function openNewOrderModal() {
   triggerHapticFeedback();
   playPop();
+  if (document.body.classList.contains('sp-shell-active') && window.SademyPP) {
+    window.SademyPP.openArmarPedido();
+    return;
+  }
   currentWizardStep = 1;
   updateWizardUI();
   const modal = document.getElementById('modal-new-order');
@@ -2738,6 +2781,11 @@ function openNewOrderModal() {
 }
 
 function openOrderModalWithTrade(tradeCat, workerName = '') {
+  if (document.body.classList.contains('sp-shell-active') && window.SademyPP) {
+    const labelMap = { electricidad: 'Electricidad', plomeria: 'Plomería', gas: 'Gasistas', cerrajeria: 'Cerrajería', pintura: 'Pintura', albanileria: 'Albañilería', aire: 'Aire Acond.' };
+    window.SademyPP.openArmarPedido(tradeCat || 'electricidad', labelMap[tradeCat] || 'Electricidad');
+    return;
+  }
   openNewOrderModal();
   const select = document.getElementById('wizard-trade-select');
   if (select && tradeCat) select.value = tradeCat;
@@ -2960,6 +3008,11 @@ function switchOrdersModalSubtab(tab) {
 function openMyOrdersModal(initialTab = 'activos') {
   triggerHapticFeedback();
   playPop();
+  if (document.body.classList.contains('sp-shell-active') && window.SademyPP) {
+    window.SademyPP.switchMisPedidosTab(initialTab === 'historial' || initialTab === 'terminados' ? 'terminados' : 'activos');
+    window.SademyPP.goScreen('mis-pedidos');
+    return;
+  }
   switchOrdersModalSubtab(initialTab);
   const modal = document.getElementById('modal-my-orders');
   if (modal) modal.classList.add('active');
@@ -3763,7 +3816,7 @@ function submitWorkerCreateInvoice() {
   const laborPrice = parseInt(laborInput?.value) || 15000;
   const materialsPrice = parseInt(materialsInput?.value) || 0;
   const totalPrice = laborPrice + materialsPrice;
-  const warranty = warrantySelect?.value || '6 meses de garantía oficial Sademy';
+  const warranty = warrantySelect?.value || '6 meses de garantía del profesional';
   const paymentMethod = paymentSelect?.value || 'Mercado Pago Escrow Sademy (Pago Protegido liberado)';
 
   const proName = (appState.currentUser && appState.currentUser.name) || 'Marcos R.';
@@ -3796,6 +3849,9 @@ function submitWorkerCreateInvoice() {
 
   closeWorkerCreateInvoiceModal();
   renderWorkerInvoicesList();
+  if (window.SademyPP && window.SademyPP.state?.currentScreen === 'pro-panel') {
+    window.SademyPP.renderProPanel();
+  }
 
   showToast('Factura de Servicio Emitida', `Comprobante Nº ${newCompNum} generado por $${totalPrice.toLocaleString('es-AR')} ARS.`);
 
@@ -4362,6 +4418,10 @@ let currentChatWorker = 'Matías Rojas';
 function openChatModal(proName = 'Matías Rojas') {
   triggerHapticFeedback();
   playPop();
+  if (document.body.classList.contains('sp-shell-active') && window.SademyPP) {
+    window.SademyPP.openChatScreen(proName, 'client');
+    return;
+  }
   currentChatWorker = proName;
   const title = document.getElementById('chat-modal-title');
   if (title) title.textContent = proName;
@@ -6957,9 +7017,20 @@ function submitCrmNewExpense() {
     appState.proExpenses = [...DEFAULT_PRO_EXPENSES];
   }
   appState.proExpenses.unshift(newExp);
+  saveAppState();
+  if (appState.currentUser) {
+    fetch('/api/professionals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'crm-save-expense', userId: appState.currentUser.id, expense: newExp })
+    }).catch(() => {});
+  }
 
   closeCrmNewExpenseModal();
   renderWorkerCrmDashboard();
+  if (window.SademyPP && window.SademyPP.state?.currentScreen === 'pro-panel') {
+    window.SademyPP.renderProPanel();
+  }
 
   showToast(
     'Gasto Registrado con Éxito',
@@ -7439,9 +7510,19 @@ function submitCrmNewClient() {
   if (!appState.proCrmClients) appState.proCrmClients = [];
   appState.proCrmClients.unshift(newClient);
   saveAppState();
+  if (appState.currentUser) {
+    fetch('/api/professionals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'crm-save-client', userId: appState.currentUser.id, client: newClient })
+    }).catch(() => {});
+  }
 
   closeCrmNewClientModal();
   renderWorkerCrmDashboard();
+  if (window.SademyPP && window.SademyPP.state?.currentScreen === 'pro-panel') {
+    window.SademyPP.renderProPanel();
+  }
 
   showToast('Cliente Agregado al CRM', `${name} ha sido registrado exitosamente con su primer trabajo.`);
 }

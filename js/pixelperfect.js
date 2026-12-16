@@ -104,8 +104,44 @@ window.SademyPP = (function () {
       profileTrade: 'Electricista',
       profileBio: 'Electricista con 12 años de experiencia en instalaciones domiciliarias, tableros y luminarias LED. Paso presupuesto por escrito antes de empezar y dejo todo limpio.',
       profileZone: 'Villa María · hasta 8 km',
-      profileHours: 'Lunes a sábado · 8 a 20 hs'
-    }
+      profileHours: 'Lunes a sábado · 8 a 20 hs',
+      warrantyMonths: 6,
+      warrantyTerms: 'Mano de obra e instalación eléctrica sin costo de visita por fallas del trabajo.'
+    },
+    armarPedido: {
+      cat: 'electricidad',
+      trade: 'Electricidad',
+      desc: '',
+      mode: 'programado',
+      when: 'Mañana por la tarde (14 a 18 hs)',
+      address: 'Av. Sarmiento 1250, Villa María',
+      photos: []
+    },
+    pendingQuotesOrderId: null,
+    actividadTab: 'pedidos',
+    misPedidosTab: 'activos',
+    chatState: {
+      threadKey: 'Marcos R.',
+      perspective: 'client',
+      attachOpen: false
+    },
+    reclamoState: {
+      orderId: null,
+      reason: 'El problema volvió a aparecer o no quedó resuelto',
+      detail: '',
+      pref: 'fix'
+    },
+    resenasFilter: 'all',
+    cobrosSubTab: 'movimientos',
+    clientesSubTab: 'clientes',
+    solicitudesFilter: 'nuevas',
+    calificarTags: ['Prolijo y limpio', 'Puntual'],
+    ayudaSlug: 'custodia',
+    avisos: [
+      { id: 'av-1', unread: true, icon: 'quote', title: 'Marcos R. te envió un presupuesto', sub: 'Luminarias LED + térmica · $22.800 · Garantía 6 meses', time: 'Hace 12 min', targetScreen: 'presupuestos' },
+      { id: 'av-2', unread: true, icon: 'pin', title: 'Recordatorio de custodia con PIN', sub: 'Nunca compartas tu PIN de 4 dígitos antes de revisar el trabajo terminado.', time: 'Hoy 10:15', targetScreen: 'garantia' },
+      { id: 'av-3', unread: false, icon: 'chat', title: 'Nuevo mensaje de Sofía L.', sub: '"Llevo repuestos y disyuntor por si hace falta cambiarlo."', time: 'Ayer', targetScreen: 'chat' }
+    ]
   };
 
   function getUserCoords() {
@@ -434,7 +470,8 @@ window.SademyPP = (function () {
     const headCompleted = document.getElementById('sp-pc-head-completed');
 
     if (!header) return;
-    header.classList.toggle('is-hidden', screenId === 'pro-panel');
+    const hideHeaderScreens = ['pro-panel', 'pro-retirar', 'pro-editar-perfil', 'pro-solicitud-estado'];
+    header.classList.toggle('is-hidden', hideHeaderScreens.includes(screenId));
 
     const isContextualFlow = ['urgent-searching', 'urgent-tracking', 'completed'].includes(screenId);
     if (navLinks) navLinks.style.display = isContextualFlow ? 'none' : '';
@@ -549,6 +586,24 @@ window.SademyPP = (function () {
       renderProPanel();
       if (typeof syncMarketplaceFromServer === 'function') syncMarketplaceFromServer(true);
     }
+    if (screenId === 'armar-pedido') renderArmarPedidoScreen();
+    if (screenId === 'presupuestos') renderPresupuestosScreen();
+    if (screenId === 'calificar') renderCalificarScreen();
+    if (screenId === 'actividad') renderActividadScreen();
+    if (screenId === 'mis-pedidos') renderMisPedidosScreen();
+    if (screenId === 'chat') renderChatScreen();
+    if (screenId === 'armar-presupuesto') updateQuoteBuildTotal();
+    if (screenId === 'garantia') renderGarantiaScreen();
+    if (screenId === 'reclamo-nuevo') renderReclamoNuevoScreen();
+    if (screenId === 'reclamo-detalle') renderReclamoDetalleScreen();
+    if (screenId === 'avisos') renderAvisosScreen();
+    if (screenId === 'resenas') renderResenasScreen();
+    if (screenId === 'direcciones') renderDireccionesScreen();
+    if (screenId === 'medios-pago') renderMediosPagoScreen();
+    if (screenId === 'ayuda') renderAyudaScreen();
+    if (screenId === 'ayuda-articulo') renderAyudaArticleScreen();
+    if (screenId === 'pro-retirar') renderProRetirarScreen();
+    if (screenId === 'pro-editar-perfil') renderProEditPublicScreen();
   }
 
   function setHomeMode(mode) {
@@ -590,6 +645,7 @@ window.SademyPP = (function () {
     } catch (_) {}
     if (tab === 'inicio') goScreen('home');
     else if (tab === 'buscar') goScreen('buscar');
+    else if (tab === 'actividad') goScreen('actividad');
     else if (tab === 'oficios') goScreen('oficios');
     else if (tab === 'cuenta') goScreen('cuenta');
   }
@@ -1062,10 +1118,7 @@ window.SademyPP = (function () {
   }
 
   function openTrackChat() {
-    safeFeedback();
-    if (typeof openChatModal === 'function') {
-      openChatModal(state.activeOrder.proName);
-    }
+    openChatScreen(state.activeOrder.proName, 'client', state.activeOrder.orderId);
   }
 
   function callTrackedPro() {
@@ -1249,28 +1302,7 @@ window.SademyPP = (function () {
   }
 
   function openOrderDispute() {
-    safeFeedback();
-    const orderId = state.activeOrder.orderId;
-    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
-      const ord = appState.orders.find(o => o.id === orderId);
-      if (ord) {
-        ord.status = 'En mediación · Fondos retenidos';
-        if (typeof saveAppState === 'function') saveAppState();
-      }
-    }
-    fetch('/api/orders', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'open-dispute',
-        orderId,
-        reason: 'El cliente solicitó revisión técnica antes de liberar el PIN.'
-      })
-    }).catch(() => {});
-    if (typeof showToast === 'function') {
-      showToast('Mediación Escrow abierta', `Los fondos (${formatARS(state.activeOrder.totalEscrow)}) permanecen bloqueados y protegidos hasta resolver el trabajo.`);
-    }
-    switchBottomNav('cuenta');
+    openReportProblem(state.activeOrder.orderId);
   }
 
   /* ========================================================================
@@ -1750,15 +1782,25 @@ window.SademyPP = (function () {
     if (!el) return;
     const quotaPercent = plan.maxQuotesPerMonth ? Math.min(100, Math.round((usedQuotes / plan.maxQuotesPerMonth) * 100)) : 100;
     const waActive = plan.priorityWhatsApp && (typeof appState === 'undefined' || appState.currentUser?.priorityWhatsAppAlerts !== false);
-    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const allOrders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const filt = state.solicitudesFilter || 'nuevas';
+    const filteredOrders = allOrders.filter(o => {
+      if (filt === 'terminados') return Boolean(o.completed || o.cancelled);
+      if (filt === 'encurso') return !o.completed && !o.cancelled && (o.paid || String(o.status || '').toLowerCase().includes('camino') || String(o.status || '').toLowerCase().includes('confirm'));
+      return !o.completed && !o.cancelled;
+    });
 
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
         <div>
           <div style="font-size:13px;font-weight:700;color:#5B6670;">Bandeja de Oportunidades · Comisión actual ${plan.commissionPercent}%</div>
-          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Solicitudes disponibles</h1>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Solicitudes</h1>
         </div>
-        <span class="${plan.badgeClass}">${plan.name}</span>
+        <div class="sp-seg-pills">
+          <button type="button" class="sp-seg-pill ${filt === 'nuevas' ? 'active' : ''}" onclick="SademyPP.setSolicitudesFilter('nuevas')">Nuevas</button>
+          <button type="button" class="sp-seg-pill ${filt === 'encurso' ? 'active' : ''}" onclick="SademyPP.setSolicitudesFilter('encurso')">En curso</button>
+          <button type="button" class="sp-seg-pill ${filt === 'terminados' ? 'active' : ''}" onclick="SademyPP.setSolicitudesFilter('terminados')">Terminados</button>
+        </div>
       </div>
 
       <div class="sp-pro-box" style="margin-top:14px;">
@@ -1794,14 +1836,26 @@ window.SademyPP = (function () {
       </div>
 
       <div class="sp-pro-box" style="margin-top:14px;">
-        <h2 style="margin:0 0 12px;font-size:19px;font-weight:800;">Pedidos en tu zona para cotizar</h2>
-        ${orders.slice(0, 4).map((o, idx) => `
-          <div class="sp-pro-row ${idx === 0 ? 'first' : ''}">
-            <div style="flex:1;min-width:0;">
-              <div style="font-weight:800;font-size:15px;">${o.title}</div>
-              <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">${o.address || 'Villa María'} · ${o.status || 'Abierto'}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;font-size:19px;font-weight:800;">Pedidos en tu zona (${filteredOrders.length})</h2>
+          <button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.openChatScreen('Cliente · Sofía P.', 'pro')">Abrir Chat Pro →</button>
+        </div>
+        ${filteredOrders.length === 0 ? '<div style="font-size:13.5px;color:#5B6670;">No hay pedidos en esta categoría por ahora.</div>' : filteredOrders.slice(0, 8).map((o, idx) => `
+          <div class="sp-pro-row ${idx === 0 ? 'first' : ''}" style="flex-wrap:wrap;gap:10px;">
+            <div style="flex:1 1 240px;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;font-size:15px;">${esc(o.title)}</span>
+                <span class="${o.mode === 'urgente' ? 'sp-badge-amber-soft' : 'sp-badge-mint'}">${o.mode === 'urgente' ? '⚡ Urgente' : esc(o.status || 'Abierto')}</span>
+              </div>
+              <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">${esc(o.address || 'Villa María')} · ${esc(o.clientName || 'Vecino Sademy')}</div>
             </div>
-            <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13px;padding:0 16px;" onclick="openProQuoteModal('${o.id}', '${String(o.title || '').replace(/'/g, '')}')">Presupuestar</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${!o.completed && !o.cancelled ? `
+                <button type="button" class="sp-pc-btn" style="min-height:38px;font-size:12.5px;padding:0 12px;" onclick="SademyPP.openChatScreen('${esc(o.clientName || 'Cliente Sademy').replace(/'/g, '')}', 'pro', '${o.id}')">Chatear</button>
+                <button type="button" class="sp-pc-btn" style="min-height:38px;font-size:12.5px;padding:0 12px;" onclick="SademyPP.proRespondOrder('${o.id}', 'accept-request')">Aceptar</button>
+                <button type="button" class="sp-pc-btn verde" style="min-height:38px;font-size:12.5px;padding:0 14px;" onclick="SademyPP.openChatQuoteBuilder('${o.id}', '${esc(o.clientName || 'Cliente Sademy').replace(/'/g, '')}', '${esc(o.title || '').replace(/'/g, '')}')">Presupuestar</button>
+              ` : `<span style="font-size:12.5px;font-weight:800;color:#12795A;">${formatARS(o.totalEscrow || 24500)}</span>`}
+            </div>
           </div>
         `).join('')}
       </div>
@@ -1811,27 +1865,50 @@ window.SademyPP = (function () {
   function renderProAgendaSubview(plan) {
     const el = document.getElementById('sp-pro-view-agenda');
     if (!el) return;
+    const allOrders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const activeJobs = allOrders.filter(o => !o.completed && !o.cancelled);
+
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
         <div>
-          <div style="font-size:13px;font-weight:700;color:#5B6670;">Turnos confirmados y visitas técnicas</div>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">Turnos confirmados, visitas técnicas y guardia 24h</div>
           <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Agenda semanal</h1>
         </div>
-        <button type="button" class="sp-pc-btn verde" style="min-height:42px;font-size:13.5px;" onclick="openWorkerCreateInvoiceModal()">+ Emitir Factura</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="sp-pc-btn" style="min-height:40px;font-size:13px;" onclick="SademyPP.toggleProGuardia()">${state.proPanel.guardia ? '⚡ Guardia ACTIVA' : 'Guardia pausada'}</button>
+          <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13px;" onclick="openWorkerCreateInvoiceModal()">+ Emitir Factura</button>
+        </div>
       </div>
-      <div class="sp-pro-box" style="margin-top:14px;">
-        <div class="sp-pro-row first">
-          <div style="flex:1;"><div style="font-weight:800;">Hoy · 16:00 a 18:00 hs</div><div style="font-size:13px;color:#5B6670;">Instalación luminarias LED · B° Centro · Custodia confirmada</div></div>
-          <span class="sp-badge-mint">Confirmado</span>
-        </div>
-        <div class="sp-pro-row">
-          <div style="flex:1;"><div style="font-weight:800;">Mañana · 09:00 a 11:00 hs</div><div style="font-size:13px;color:#5B6670;">Cambio de disyuntor y térmica · Consorcio Belgrano</div></div>
-          <span class="sp-badge-mint">Confirmado</span>
-        </div>
-        <div class="sp-pro-row">
-          <div style="flex:1;"><div style="font-weight:800;">Guardia Urgencias 24h</div><div style="font-size:13px;color:#5B6670;">Estado actual: ${state.proPanel.guardia ? 'Disponible ahora' : 'Pausada'} · Comisión ${plan.commissionPercent}%</div></div>
-          <button type="button" class="sp-pc-btn" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.toggleProGuardia()">${state.proPanel.guardia ? 'Pausar' : 'Activar'}</button>
-        </div>
+
+      <div class="sp-agenda-week-grid" style="margin-top:14px;">
+        ${DAYS.map((d, idx) => {
+          const dayOrder = activeJobs[idx] || null;
+          return `
+            <div class="sp-agenda-col ${idx === 0 ? 'today' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:12px;font-weight:800;color:${idx === 0 ? '#12795A' : '#5B6670'};text-transform:uppercase;">${d.short}</span>
+                <span style="font-size:15px;font-weight:800;color:#131B22;">${d.num}</span>
+              </div>
+              ${idx === 0 ? `
+                <div class="sp-agenda-slot confirmed">
+                  <b>16:00 hs</b>
+                  <span>Luminarias LED · B° Centro</span>
+                </div>
+              ` : ''}
+              ${dayOrder ? `
+                <div class="sp-agenda-slot ${dayOrder.mode === 'urgente' ? 'urgent' : 'confirmed'}" style="cursor:pointer;" onclick="SademyPP.openChatScreen('${esc(dayOrder.clientName || 'Cliente Sademy').replace(/'/g, '')}', 'pro', '${dayOrder.id}')">
+                  <b>${esc(dayOrder.scheduledSlot || '10:00 – 12:00')}</b>
+                  <span>${esc(dayOrder.title).slice(0, 32)}</span>
+                </div>
+              ` : `
+                <div class="sp-agenda-slot" style="border-style:dashed;color:#5B6670;">
+                  <span>Horario disponible</span>
+                  <small>Listo para tomar pedidos</small>
+                </div>
+              `}
+            </div>
+          `;
+        }).join('')}
       </div>
     `;
   }
@@ -1839,167 +1916,319 @@ window.SademyPP = (function () {
   function renderProCobrosSubview(plan) {
     const el = document.getElementById('sp-pro-view-cobros');
     if (!el) return;
+    const sub = state.cobrosSubTab || 'movimientos';
     const gross = state.proPanel.withdrawable;
     const fee = Math.round(gross * plan.commissionRate);
     const net = Math.max(0, gross - fee);
+    const expenses = (typeof appState !== 'undefined' && Array.isArray(appState.proExpenses) && appState.proExpenses.length > 0)
+      ? appState.proExpenses
+      : (typeof DEFAULT_PRO_EXPENSES !== 'undefined' ? DEFAULT_PRO_EXPENSES : []);
+    const finances = typeof DEFAULT_PRO_FINANCES !== 'undefined' ? DEFAULT_PRO_FINANCES : { currentGrossBilled: 520000, previousGrossBilled: 392500, growthPercent: 32.5, jobsCompleted: 14, historyMonths: [] };
+    const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const feePaid = Math.round(finances.currentGrossBilled * plan.commissionRate);
+    const netProfit = Math.max(0, finances.currentGrossBilled - feePaid - totalExpenses);
+    const rewards = (typeof appState !== 'undefined' && Array.isArray(appState.proRewards) && appState.proRewards.length > 0)
+      ? appState.proRewards
+      : (typeof DEFAULT_PRO_REWARDS !== 'undefined' ? DEFAULT_PRO_REWARDS : []);
+    const invoices = (typeof appState !== 'undefined' && Array.isArray(appState.workerInvoices)) ? appState.workerInvoices : [];
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+
+    let bodyHtml = '';
+    if (sub === 'movimientos') {
+      bodyHtml = `
+        <div class="sp-pro-two-cols" style="margin-top:14px;">
+          <div class="sp-pro-box">
+            <div style="font-size:12px;font-weight:800;color:#5B6670;text-transform:uppercase;">Disponible para retirar</div>
+            <div style="font-size:32px;font-weight:800;margin:6px 0;">${formatARS(net)} <span style="font-size:13px;font-weight:700;color:#12795A;">Neto (${plan.commissionPercent}% com.)</span></div>
+            <div style="background:#FAF7EA;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;"><span>En custodia esperando PIN</span><b style="color:#12795A;">$26.300</b></div>
+              <div style="display:flex;justify-content:space-between;"><span>Ganado este mes (bruto)</span><b>${formatARS(finances.currentGrossBilled)}</b></div>
+              <div style="display:flex;justify-content:space-between;color:#0C5E45;border-top:1px solid #E5DFCA;padding-top:6px;"><span>Acreditación</span><b>${plan.payoutSlaLabel}</b></div>
+            </div>
+            <button type="button" class="sp-btn-pill-green" style="margin-top:14px;" onclick="SademyPP.goScreen('pro-retirar')">Retirar dinero →</button>
+          </div>
+          <div class="sp-pro-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <h2 style="margin:0;font-size:18px;font-weight:800;">Últimos movimientos</h2>
+              <span class="${plan.badgeClass}">${plan.name}</span>
+            </div>
+            ${orders.slice(0, 4).map((o, i) => `
+              <div class="sp-pro-row ${i === 0 ? 'first' : ''}">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:800;font-size:14px;">${esc(o.title)}</div>
+                  <div style="font-size:12px;color:#5B6670;font-weight:600;">${o.completed ? 'Liberado por PIN' : 'En custodia Escrow'} · ${esc(o.clientName || 'Cliente')}</div>
+                </div>
+                <b style="color:${o.completed ? '#12795A' : '#8A5A00'};">${formatARS(o.totalEscrow || 24500)}</b>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } else if (sub === 'finanzas') {
+      const maxVal = Math.max(finances.currentGrossBilled, ...((finances.historyMonths || []).map(h => h.billed)), 1);
+      bodyHtml = `
+        <div class="sp-kpis-4" style="margin-top:14px;">
+          <div class="sp-kpi-card"><div class="k-lbl">Facturación Bruta Mes</div><div class="k-val">${formatARS(finances.currentGrossBilled)}</div><div class="k-sub">+${finances.growthPercent}% vs mes ant.</div></div>
+          <div class="sp-kpi-card"><div class="k-lbl">Gastos Operativos</div><div class="k-val" style="color:#B45309;">-${formatARS(totalExpenses)}</div><div class="k-sub">${expenses.length} ítems cargados</div></div>
+          <div class="sp-kpi-card"><div class="k-lbl">Comisión Sademy (${plan.commissionPercent}%)</div><div class="k-val">-${formatARS(feePaid)}</div><div class="k-sub">${plan.name}</div></div>
+          <div class="sp-kpi-card" style="background:#131B22;border-color:#131B22;"><div class="k-lbl" style="color:#C9D1D6;">Ganancia Neta Real</div><div class="k-val" style="color:#FFFFFF;">${formatARS(netProfit)}</div><div class="k-sub" style="color:#8FD9BD;">Libre de gastos y com.</div></div>
+        </div>
+        <div class="sp-crm-chart-box" style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h2 style="margin:0;font-size:18px;font-weight:800;">Evolución mensual de ingresos</h2>
+            <span class="sp-badge-mint">Comparativa real Villa María</span>
+          </div>
+          <div class="sp-crm-bars-grid">
+            ${(finances.historyMonths || []).map(m => {
+              const hPct = Math.max(18, Math.round((m.billed / maxVal) * 100));
+              return `
+                <div class="sp-crm-bar-col">
+                  <span style="font-size:12px;font-weight:800;color:#131B22;">${formatARS(m.billed)}</span>
+                  <div class="sp-crm-bar-track"><div class="sp-crm-bar gross" style="height:${hPct}%;opacity:${m.active ? 1 : 0.6};"></div></div>
+                  <span style="font-size:12.5px;font-weight:800;color:#5B6670;">${m.month}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else if (sub === 'gastos') {
+      bodyHtml = `
+        <div class="sp-pro-box" style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;font-size:19px;font-weight:800;">Libro de Gastos Operativos</h2>
+              <div style="font-size:13px;color:#5B6670;font-weight:600;">Total deducible: <b>${formatARS(totalExpenses)}</b></div>
+            </div>
+            <button type="button" class="sp-pc-btn verde" onclick="openCrmNewExpenseModal()">+ Registrar gasto</button>
+          </div>
+          <div class="sp-crm-table-wrap">
+            <table class="sp-crm-table">
+              <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Monto</th><th></th></tr></thead>
+              <tbody>
+                ${expenses.map(e => `
+                  <tr>
+                    <td>${esc(e.date)}</td>
+                    <td><b>${esc(e.concept)}</b><div style="font-size:11.5px;color:#5B6670;">${esc(e.vendor)}</div></td>
+                    <td><span class="sp-badge-amber-soft">${esc(e.category)}</span></td>
+                    <td style="font-weight:800;">-${formatARS(e.amount)}</td>
+                    <td><button type="button" class="sp-sec-link" style="color:#DC2626;" onclick="SademyPP.deleteProExpense('${e.id}')">Eliminar</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (sub === 'premios') {
+      bodyHtml = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px;">
+          ${rewards.map(r => `
+            <div class="sp-pro-box" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;${r.claimed ? 'border-color:#12795A;background:#F4FAF7;' : ''}">
+              <div>
+                <span class="${r.claimed ? 'sp-badge-mint' : 'sp-badge-amber-soft'}">${esc(r.badge)}</span>
+                <h3 style="margin:8px 0 4px;font-size:16.5px;font-weight:800;">${esc(r.title)}</h3>
+                <p style="margin:0;font-size:13px;color:#5B6670;line-height:1.45;">${esc(r.description)}</p>
+              </div>
+              <div style="border-top:1px solid #EFE9D3;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="font-size:12.5px;font-weight:800;color:#12795A;">${esc(r.benefit)}</span>
+                ${r.claimed
+                  ? '<span class="sp-badge-mint">Activo ✓</span>'
+                  : `<button type="button" class="sp-pc-btn verde" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.claimProReward('${r.id}')">${esc(r.actionText)}</button>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="sp-pro-box" style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;font-size:19px;font-weight:800;">Comprobantes y Facturación ARCA</h2>
+              <div style="font-size:13px;color:#5B6670;font-weight:600;">${plan.arcaInvoicing ? 'Emisión directa con CAE electrónico habilitada.' : 'Podés emitir recibos C y activar CAE automático en Cuadrilla & Empresas.'}</div>
+            </div>
+            <button type="button" class="sp-pc-btn verde" onclick="openWorkerCreateInvoiceModal()">+ Emitir factura</button>
+          </div>
+          ${invoices.length === 0 ? '<div style="font-size:13.5px;color:#5B6670;">No hay facturas emitidas aún. Usá "+ Emitir factura" para generar tu primer comprobante.</div>' : invoices.map((inv, idx) => `
+            <div class="sp-pro-row ${idx === 0 ? 'first' : ''}">
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:800;font-size:14.5px;">${esc(inv.clientName || 'Cliente Sademy')} · ${esc(inv.status || inv.type || 'Comprobante')}</div>
+                <div style="font-size:12px;color:#5B6670;">N° ${esc(inv.number || inv.id)} · ${esc(inv.date || 'Hoy')}</div>
+              </div>
+              <b style="margin-right:8px;">${formatARS(inv.totalPrice || inv.total || inv.amount || 0)}</b>
+              <button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="if(typeof openSpecificWorkerInvoice==='function') openSpecificWorkerInvoice('${inv.id}')">Ver CAE</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
         <div>
-          <div style="font-size:13px;font-weight:700;color:#5B6670;">Billetera Escrow · Plan ${plan.name}</div>
-          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Cobros y Cobertura</h1>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">Billetera Escrow y CRM Financiero · Plan ${plan.name}</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Cobros y Finanzas</h1>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="sp-pc-btn" style="min-height:42px;font-size:13px;" onclick="openProDashboardModal('crm', 'balance')">CRM Finanzas</button>
-          <button type="button" class="sp-pc-btn verde" style="min-height:42px;font-size:13px;" onclick="openWorkerCreateInvoiceModal()">${plan.arcaInvoicing ? 'Emitir Factura ARCA' : 'Emitir Comprobante'}</button>
-        </div>
+        <button type="button" class="sp-pc-btn verde" style="min-height:42px;font-size:13px;" onclick="SademyPP.goScreen('pro-retirar')">Retirar dinero →</button>
       </div>
 
-      <div class="sp-pro-two-cols" style="margin-top:14px;">
-        <div class="sp-pro-box">
-          <div style="font-size:12px;font-weight:800;color:#5B6670;text-transform:uppercase;">Liquidación de saldo disponible</div>
-          <div style="font-size:32px;font-weight:800;margin:6px 0;">${formatARS(net)} <span style="font-size:13px;font-weight:700;color:#12795A;">Neto a transferir</span></div>
-          <div style="background:#FAF7EA;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;justify-content:space-between;"><span>Bruto liberado por clientes</span><b>${formatARS(gross)}</b></div>
-            <div style="display:flex;justify-content:space-between;color:#5B6670;"><span>Comisión Sademy (${plan.commissionPercent}% · ${plan.name})</span><b>-${formatARS(fee)}</b></div>
-            <div style="display:flex;justify-content:space-between;color:#0C5E45;border-top:1px solid #E5DFCA;padding-top:6px;"><span>Plazo de acreditación</span><b>${plan.payoutSlaLabel}</b></div>
-          </div>
-          <label style="display:block;margin-top:12px;font-size:12px;font-weight:800;color:#5B6670;">CBU / CVU / Alias Mercado Pago</label>
-          <input id="sp-pro-cbu-input" type="text" value="${esc((typeof appState !== 'undefined' && appState.currentUser?.payoutAlias) || 'marcos.electricista.mp')}" style="width:100%;margin-top:4px;border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700;">
-          <button type="button" class="sp-btn-pill-green" style="margin-top:12px;" onclick="SademyPP.withdrawProPanel()">Transferir ahora (${plan.payoutSlaLabel})</button>
-        </div>
-
-        <div class="sp-pro-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <h2 style="margin:0;font-size:18px;font-weight:800;">Seguro y Facturación Fiscal</h2>
-            <span class="${plan.badgeClass}">${plan.commissionPercent}% comisión</span>
-          </div>
-          <div class="sp-pro-row first" style="margin-top:10px;">
-            <div style="flex:1;">
-              <div style="font-weight:800;font-size:14.5px;">Cobertura de herramientas y caución</div>
-              <div style="font-size:12.5px;color:#5B6670;font-weight:600;">${plan.toolInsuranceLabel}</div>
-            </div>
-            <span class="${plan.toolInsuranceArs > 0 ? 'sp-badge-mint' : 'sp-badge-warn'}">${plan.toolInsuranceArs > 0 ? 'ACTIVO' : 'No incluido'}</span>
-          </div>
-          <div class="sp-pro-row">
-            <div style="flex:1;">
-              <div style="font-weight:800;font-size:14.5px;">Facturación Electrónica ARCA (CAE)</div>
-              <div style="font-size:12.5px;color:#5B6670;font-weight:600;">${plan.arcaInvoicing ? 'Emisión automática Factura A/B/C habilitada' : 'Disponible en Cuadrilla & Empresas'}</div>
-            </div>
-            ${plan.arcaInvoicing ? '<span class="sp-badge-platinum">ACTIVA</span>' : `<button type="button" class="sp-sec-link" onclick="SademyPP.switchProTab('suscripcion')">Activar</button>`}
-          </div>
-        </div>
+      <div class="sp-seg-pills" style="margin-top:14px;">
+        <button type="button" class="sp-seg-pill ${sub === 'movimientos' ? 'active' : ''}" onclick="SademyPP.switchCobrosSubTab('movimientos')">Movimientos</button>
+        <button type="button" class="sp-seg-pill ${sub === 'finanzas' ? 'active' : ''}" onclick="SademyPP.switchCobrosSubTab('finanzas')">Finanzas & Balance</button>
+        <button type="button" class="sp-seg-pill ${sub === 'gastos' ? 'active' : ''}" onclick="SademyPP.switchCobrosSubTab('gastos')">Gastos</button>
+        <button type="button" class="sp-seg-pill ${sub === 'premios' ? 'active' : ''}" onclick="SademyPP.switchCobrosSubTab('premios')">Premios</button>
+        <button type="button" class="sp-seg-pill ${sub === 'facturas' ? 'active' : ''}" onclick="SademyPP.switchCobrosSubTab('facturas')">Facturas ARCA</button>
       </div>
+
+      ${bodyHtml}
     `;
   }
 
   function renderProClientesSubview(plan) {
     const el = document.getElementById('sp-pro-view-clientes');
     if (!el) return;
+    const sub = state.clientesSubTab || 'clientes';
     const team = getProTeamMembers();
     const bids = getSubmittedB2BBids();
-    const clients = (typeof appState !== 'undefined' && Array.isArray(appState.proCrmClients)) ? appState.proCrmClients.slice(0, 4) : [];
+    const clients = (typeof appState !== 'undefined' && Array.isArray(appState.proCrmClients)) ? appState.proCrmClients : [];
+    const filterQ = (state.clientesSearch || '').toLowerCase();
+    const visibleClients = clients.filter(c =>
+      !filterQ ||
+      String(c.name || '').toLowerCase().includes(filterQ) ||
+      String(c.zone || c.address || '').toLowerCase().includes(filterQ)
+    );
 
     const tenders = [
       { id: 'LIC-VM-01', title: 'Abono mensual mantenimiento eléctrico Consorcio Torre Belgrano', budget: 185000, units: '24 departamentos' },
       { id: 'LIC-VM-02', title: 'Adecuación de tableros y luces de emergencia Edificio Centro III', budget: 310000, units: 'Consorcio corporativo' }
     ];
 
+    let bodyHtml = '';
+    if (sub === 'clientes') {
+      bodyHtml = `
+        <div class="sp-pro-box" style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <label class="sp-cream-input-row" style="flex:1 1 240px;background:#FAF7EA;min-height:44px;">
+              <input type="text" value="${esc(state.clientesSearch || '')}" placeholder="Buscar cliente por nombre o barrio..." oninput="SademyPP.setClientesSearch(this.value)">
+            </label>
+            <button type="button" class="sp-pc-btn verde" onclick="if(typeof openCrmNewClientModal==='function') openCrmNewClientModal()">+ Nuevo cliente</button>
+          </div>
+          ${visibleClients.length === 0 ? '<div style="font-size:13.5px;color:#5B6670;">Sin clientes encontrados. Sumá tu primer cliente o completá un pedido.</div>' : visibleClients.map((c, idx) => `
+            <div class="sp-pro-row ${idx === 0 ? 'first' : ''}" style="flex-wrap:wrap;gap:10px;">
+              <div class="sp-av-circle green" style="width:44px;height:44px;font-size:14px;">${getInitials(c.name)}</div>
+              <div style="flex:1 1 200px;min-width:0;">
+                <div style="font-weight:800;font-size:15px;">${esc(c.name)} <span class="sp-badge-mint">${Number(c.rating || 5).toFixed(1).replace('.', ',')} ★</span></div>
+                <div style="font-size:12.5px;color:#5B6670;font-weight:600;margin-top:2px;">${(c.history && c.history.length) || 1} trabajo(s) · Último: ${esc(c.lastServiceDate || 'Reciente')} · ${esc(c.zone || c.address || 'Villa María')}</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <b style="color:#12795A;margin-right:4px;">${formatARS(c.totalBilled || c.totalSpent || 25000)}</b>
+                <button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.openChatScreen('${esc(c.name).replace(/'/g, '')}', 'pro')">Chatear</button>
+                <button type="button" class="sp-pc-btn verde" style="min-height:36px;font-size:12.5px;" onclick="if(typeof openCrmClientDetailModal==='function') openCrmClientDetailModal('${c.id}')">Ficha e historial</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (sub === 'cuadrilla') {
+      bodyHtml = `
+        <div class="sp-pro-box" style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;font-size:19px;font-weight:800;">Mi Cuadrilla de Operarios (${team.length}/${plan.teamLimit})</h2>
+              <div style="font-size:13px;color:#5B6670;font-weight:600;">Sumá operarios matriculados para delegar trabajos y facturar bajo tu empresa.</div>
+            </div>
+            ${plan.teamLimit > 1 ? '<span class="sp-badge-platinum">HASTA 5 OPERARIOS</span>' : '<span class="sp-badge-warn">CUENTA INDIVIDUAL</span>'}
+          </div>
+          ${plan.teamLimit > 1 ? `
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;">
+              <input id="sp-team-name" type="text" placeholder="Nombre del operario *" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+              <input id="sp-team-dni" type="text" placeholder="DNI / CUIL *" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+              <input id="sp-team-matricula" type="text" placeholder="Matrícula (ej. MAT-104)" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+              <input id="sp-team-specialty" type="text" placeholder="Especialidad" value="Electricista Auxiliar" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
+              <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13.5px;" onclick="SademyPP.addProTeamMember()">+ Agregar operario</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${team.length === 0 ? '<div style="font-size:13px;color:#5B6670;">Todavía no agregaste operarios. Podés sumar hasta 5 técnicos matriculados.</div>' : team.map(m => `
+                <div class="sp-team-member-card">
+                  <div>
+                    <div style="font-weight:800;font-size:14.5px;">${m.name} <span class="sp-badge-mint">${m.matricula}</span></div>
+                    <div style="font-size:12.5px;color:#5B6670;font-weight:600;">DNI ${m.dni} · ${m.specialty}</div>
+                  </div>
+                  <button type="button" class="sp-pc-btn" style="min-height:34px;font-size:12px;color:#DC2626;border-color:#FCA5A5;" onclick="SademyPP.removeProTeamMember('${m.id}')">Quitar</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="sp-lock-banner">
+              <div>
+                <strong style="font-size:14.5px;">Gestión de hasta 5 operarios matriculados</strong>
+                <div style="font-size:13px;color:#5B6670;margin-top:2px;">Disponible con el Plan Cuadrilla & Empresas ($28.900/mes) junto con comisión mínima del 5%.</div>
+              </div>
+              <button type="button" class="sp-pc-btn" style="background:#131B22;color:#fff;min-height:40px;font-size:13px;" onclick="SademyPP.switchProTab('suscripcion')">Activar Cuadrilla →</button>
+            </div>
+          `}
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="sp-pro-two-cols" style="margin-top:14px;">
+          <div class="sp-pro-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h2 style="margin:0;font-size:18px;font-weight:800;">Licitaciones B2B y Consorcios</h2>
+              ${plan.b2bTenders ? '<span class="sp-badge-platinum">ACCESO TOTAL</span>' : '<span class="sp-badge-warn">PLAN EMPRESAS</span>'}
+            </div>
+            ${tenders.map((t, i) => {
+              const bidSent = bids.some(b => b.tenderId === t.id);
+              return `
+                <div class="sp-pro-row ${i === 0 ? 'first' : ''}">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-weight:800;font-size:14px;">${t.title}</div>
+                    <div style="font-size:12px;color:#5B6670;font-weight:600;">${t.units} · Presupuesto ref. ${formatARS(t.budget)}</div>
+                  </div>
+                  ${plan.b2bTenders
+                    ? `<button type="button" class="sp-pc-btn ${bidSent ? '' : 'verde'}" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.submitB2BBid('${t.id}', '${t.title}', ${t.budget})">${bidSent ? 'Postulado ✓' : 'Postular cuadrilla'}</button>`
+                    : `<button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Desbloquear</button>`}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="sp-pro-box">
+            <h2 style="margin:0 0 10px;font-size:18px;font-weight:800;">Soporte VIP 24/7 y Ejecutivo</h2>
+            ${plan.vipSupport ? `
+              <div style="background:#DDF3EA;border-radius:16px;padding:14px;">
+                <div style="font-size:11px;font-weight:800;color:#0C5E45;">EJECUTIVO DE CUENTAS ASIGNADO</div>
+                <div style="font-size:16px;font-weight:800;margin-top:4px;">Lic. Sofía Méndez · Soporte VIP 24/7</div>
+                <div style="font-size:13px;color:#0C5E45;font-weight:600;margin-top:2px;">Atención prioritaria para licitaciones, CAE ARCA y altas de operarios.</div>
+                <button type="button" class="sp-pc-btn verde" style="margin-top:10px;min-height:38px;font-size:13px;" onclick="SademyPP.openChatScreen('Ejecutivo VIP Sademy', 'pro')">Chatear con mi ejecutivo →</button>
+              </div>
+            ` : `
+              <div class="sp-lock-banner">
+                <div style="font-size:13px;font-weight:600;">El ejecutivo de cuentas asignado y soporte VIP 24/7 están incluidos en Cuadrilla & Empresas.</div>
+                <button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Ver Plan →</button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
     el.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px;">
         <div>
-          <div style="font-size:13px;font-weight:700;color:#5B6670;">CRM de Clientes, Cuadrilla de Operarios y Consorcios</div>
-          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Clientes y Cuadrilla</h1>
+          <div style="font-size:13px;font-weight:700;color:#5B6670;">CRM de Clientes, Cuadrilla y Consorcios</div>
+          <h1 style="margin:4px 0 0;font-size:30px;letter-spacing:-0.03em;font-weight:800;">Mis clientes</h1>
         </div>
         <span class="${plan.badgeClass}">${plan.name}</span>
       </div>
 
-      <!-- Módulo Cuadrilla (hasta 5 operarios en Plan Cuadrilla & Empresas) -->
-      <div class="sp-pro-box" style="margin-top:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <div>
-            <h2 style="margin:0;font-size:19px;font-weight:800;">Mi Cuadrilla de Operarios (${team.length}/${plan.teamLimit})</h2>
-            <div style="font-size:13px;color:#5B6670;font-weight:600;">Sumá operarios matriculados para delegar trabajos y facturar bajo tu empresa.</div>
-          </div>
-          ${plan.teamLimit > 1 ? '<span class="sp-badge-platinum">HASTA 5 OPERARIOS</span>' : '<span class="sp-badge-warn">CUENTA INDIVIDUAL</span>'}
-        </div>
-
-        ${plan.teamLimit > 1 ? `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;">
-            <input id="sp-team-name" type="text" placeholder="Nombre del operario *" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
-            <input id="sp-team-dni" type="text" placeholder="DNI / CUIL *" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
-            <input id="sp-team-matricula" type="text" placeholder="Matrícula (ej. MAT-104)" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
-            <input id="sp-team-specialty" type="text" placeholder="Especialidad" value="Electricista Auxiliar" style="border:1.5px solid #DDD6BE;border-radius:12px;padding:9px 12px;font-size:13.5px;">
-            <button type="button" class="sp-pc-btn verde" style="min-height:40px;font-size:13.5px;" onclick="SademyPP.addProTeamMember()">+ Agregar operario</button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            ${team.length === 0 ? '<div style="font-size:13px;color:#5B6670;">Todavía no agregaste operarios. Podés sumar hasta 5 técnicos matriculados.</div>' : team.map(m => `
-              <div class="sp-team-member-card">
-                <div>
-                  <div style="font-weight:800;font-size:14.5px;">${m.name} <span class="sp-badge-mint">${m.matricula}</span></div>
-                  <div style="font-size:12.5px;color:#5B6670;font-weight:600;">DNI ${m.dni} · ${m.specialty}</div>
-                </div>
-                <button type="button" class="sp-pc-btn" style="min-height:34px;font-size:12px;color:#DC2626;border-color:#FCA5A5;" onclick="SademyPP.removeProTeamMember('${m.id}')">Quitar</button>
-              </div>
-            `).join('')}
-          </div>
-        ` : `
-          <div class="sp-lock-banner">
-            <div>
-              <strong style="font-size:14.5px;">Gestión de hasta 5 operarios matriculados</strong>
-              <div style="font-size:13px;color:#5B6670;margin-top:2px;">Disponible con el Plan Cuadrilla & Empresas ($28.900/mes) junto con comisión mínima del 5%.</div>
-            </div>
-            <button type="button" class="sp-pc-btn" style="background:#131B22;color:#fff;min-height:40px;font-size:13px;" onclick="SademyPP.switchProTab('suscripcion')">Activar Cuadrilla →</button>
-          </div>
-        `}
+      <div class="sp-seg-pills" style="margin-top:14px;">
+        <button type="button" class="sp-seg-pill ${sub === 'clientes' ? 'active' : ''}" onclick="SademyPP.switchClientesSubTab('clientes')">Clientes & Historial</button>
+        <button type="button" class="sp-seg-pill ${sub === 'cuadrilla' ? 'active' : ''}" onclick="SademyPP.switchClientesSubTab('cuadrilla')">Mi Cuadrilla (${team.length}/${plan.teamLimit})</button>
+        <button type="button" class="sp-seg-pill ${sub === 'b2b' ? 'active' : ''}" onclick="SademyPP.switchClientesSubTab('b2b')">Licitaciones B2B & VIP</button>
       </div>
 
-      <!-- Licitaciones B2B & Soporte VIP -->
-      <div class="sp-pro-two-cols" style="margin-top:14px;">
-        <div class="sp-pro-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h2 style="margin:0;font-size:18px;font-weight:800;">Licitaciones B2B y Consorcios</h2>
-            ${plan.b2bTenders ? '<span class="sp-badge-platinum">ACCESO TOTAL</span>' : '<span class="sp-badge-warn">PLAN EMPRESAS</span>'}
-          </div>
-          ${tenders.map((t, i) => {
-            const bidSent = bids.some(b => b.tenderId === t.id);
-            return `
-              <div class="sp-pro-row ${i === 0 ? 'first' : ''}">
-                <div style="flex:1;min-width:0;">
-                  <div style="font-weight:800;font-size:14px;">${t.title}</div>
-                  <div style="font-size:12px;color:#5B6670;font-weight:600;">${t.units} · Presupuesto ref. ${formatARS(t.budget)}</div>
-                </div>
-                ${plan.b2bTenders
-                  ? `<button type="button" class="sp-pc-btn ${bidSent ? '' : 'verde'}" style="min-height:38px;font-size:12.5px;" onclick="SademyPP.submitB2BBid('${t.id}', '${t.title}', ${t.budget})">${bidSent ? 'Postulado ✓' : 'Postular cuadrilla'}</button>`
-                  : `<button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Desbloquear</button>`}
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <div class="sp-pro-box">
-          <h2 style="margin:0 0 10px;font-size:18px;font-weight:800;">Soporte VIP 24/7 y Ejecutivo</h2>
-          ${plan.vipSupport ? `
-            <div style="background:#DDF3EA;border-radius:16px;padding:14px;">
-              <div style="font-size:11px;font-weight:800;color:#0C5E45;">EJECUTIVO DE CUENTAS ASIGNADO</div>
-              <div style="font-size:16px;font-weight:800;margin-top:4px;">Lic. Sofía Méndez · Soporte VIP 24/7</div>
-              <div style="font-size:13px;color:#0C5E45;font-weight:600;margin-top:2px;">Atención prioritaria para licitaciones, CAE ARCA y altas de operarios.</div>
-              <button type="button" class="sp-pc-btn verde" style="margin-top:10px;min-height:38px;font-size:13px;" onclick="openChatModal('Ejecutivo VIP Sademy (Sofía Méndez)')">Chatear con mi ejecutivo →</button>
-            </div>
-          ` : `
-            <div class="sp-lock-banner">
-              <div style="font-size:13px;font-weight:600;">El ejecutivo de cuentas asignado y soporte VIP 24/7 están incluidos en Cuadrilla & Empresas.</div>
-              <button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.switchProTab('suscripcion')">Ver Plan →</button>
-            </div>
-          `}
-          <h3 style="margin:14px 0 8px;font-size:15px;font-weight:800;">Últimos clientes atendidos</h3>
-          ${clients.length === 0 ? '<div style="font-size:13px;color:#5B6670;">Sin clientes registrados aún.</div>' : clients.map((c, idx) => `
-            <div class="sp-pro-row ${idx === 0 ? 'first' : ''}">
-              <div style="flex:1;"><div style="font-weight:800;font-size:14px;">${c.name}</div><div style="font-size:12px;color:#5B6670;">${c.zone || c.address || 'Villa María'}</div></div>
-              <span style="font-size:12.5px;font-weight:800;color:#12795A;">${formatARS(c.totalSpent || 25000)}</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
+      ${bodyHtml}
     `;
   }
 
@@ -2215,6 +2444,23 @@ window.SademyPP = (function () {
     const withdrawEl = document.getElementById('sp-pro-withdrawable');
     if (withdrawEl) withdrawEl.textContent = formatARS(p.withdrawable);
 
+    const kpiInc = document.getElementById('sp-pro-kpi-income');
+    const kpiEsc = document.getElementById('sp-pro-kpi-escrow');
+    const kpiJobs = document.getElementById('sp-pro-kpi-jobs');
+    const kpiRat = document.getElementById('sp-pro-kpi-rating');
+    const ordersAll = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const paidInEscrow = ordersAll.filter(o => o.paid && !o.completed).reduce((s, o) => s + Number(o.totalEscrow || 24500), 0) || 26300;
+    const completedCount = ordersAll.filter(o => o.completed).length + 12;
+    if (kpiInc) kpiInc.textContent = formatARS((typeof DEFAULT_PRO_FINANCES !== 'undefined' ? DEFAULT_PRO_FINANCES.currentGrossBilled : 386500));
+    if (kpiEsc) kpiEsc.textContent = formatARS(paidInEscrow);
+    if (kpiJobs) kpiJobs.textContent = String(completedCount);
+    if (kpiRat) kpiRat.textContent = '4,9 ★';
+
+    const inWM = document.getElementById('sp-pro-input-warranty-months');
+    const inWT = document.getElementById('sp-pro-input-warranty-terms');
+    if (inWM && user && user.warrantyMonths !== undefined) inWM.value = String(user.warrantyMonths);
+    if (inWT && user && user.warrantyTerms) inWT.value = user.warrantyTerms;
+
     // Render subviews dynamically
     if (p.activeTab === 'solicitudes') renderProSolicitudesSubview(plan, usedQuotes);
     if (p.activeTab === 'agenda') renderProAgendaSubview(plan);
@@ -2346,28 +2592,43 @@ window.SademyPP = (function () {
     const t = document.getElementById('sp-pro-input-trade')?.value.trim();
     const b = document.getElementById('sp-pro-input-bio')?.value.trim();
     const z = document.getElementById('sp-pro-input-zone')?.value.trim();
+    const h = document.getElementById('sp-pro-input-hours')?.value.trim();
+    const wm = Number(document.getElementById('sp-pro-input-warranty-months')?.value ?? state.proPanel.warrantyMonths ?? 6);
+    const wt = document.getElementById('sp-pro-input-warranty-terms')?.value.trim();
     if (n) state.proPanel.profileName = n;
     if (t) state.proPanel.profileTrade = t;
     if (b) state.proPanel.profileBio = b;
     if (z) state.proPanel.profileZone = z;
+    if (h) state.proPanel.profileHours = h;
+    state.proPanel.warrantyMonths = wm;
+    if (wt) state.proPanel.warrantyTerms = wt;
 
     if (typeof appState !== 'undefined' && appState.currentUser) {
       if (n) appState.currentUser.name = n;
       if (t) appState.currentUser.trade = t;
       if (b) appState.currentUser.bio = b;
       if (z) appState.currentUser.zone = z;
+      if (h) appState.currentUser.hours = h;
+      appState.currentUser.warrantyMonths = wm;
+      if (wt) appState.currentUser.warrantyTerms = wt;
       if (typeof saveAppState === 'function') saveAppState();
     }
     fetch('/api/professionals', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(typeof appState !== 'undefined' && appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
       body: JSON.stringify({
         userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
         email: typeof appState !== 'undefined' ? appState.currentUser?.email : null,
         name: n,
         trade: t,
         bio: b,
-        zone: z
+        zone: z,
+        hours: h,
+        warrantyMonths: wm,
+        warrantyTerms: wt
       })
     }).catch(() => {});
 
@@ -2639,11 +2900,1409 @@ window.SademyPP = (function () {
     }
   }
 
+  /* ========================================================================
+     67-SCREEN CLIENT & PRO CONTROLLERS (REAL STATE + API PERSISTENCE)
+     ======================================================================== */
+  const TRADE_CATALOG = [
+    { cat: 'electricidad', name: 'Electricidad' },
+    { cat: 'plomeria', name: 'Plomería' },
+    { cat: 'gas', name: 'Gasistas' },
+    { cat: 'cerrajeria', name: 'Cerrajería' },
+    { cat: 'pintura', name: 'Pintura' },
+    { cat: 'albanileria', name: 'Albañilería' },
+    { cat: 'aire', name: 'Aire Acond.' }
+  ];
+
+  const ARMAR_CHIPS = {
+    electricidad: ['Tomacorrientes sin luz', 'Salta la térmica', 'Colocar luminarias LED', 'Instalar ventilador'],
+    plomeria: ['Canilla o flexible que gotea', 'Destapar cañería', 'Instalar termotanque', 'Cambio de bomba de agua'],
+    gas: ['Revisión por olor / pérdida', 'Limpiar calefactor', 'Conectar cocina / horno', 'Certificación gasista'],
+    cerrajeria: ['Cambiar combinación', 'Cerradura trabada', 'Abrir puerta blindada', 'Colocar cerrojo'],
+    pintura: ['Pintar habitación / living', 'Arreglar humedad', 'Esmaltar aberturas', 'Frente exterior'],
+    albanileria: ['Arreglar revoque', 'Colocar cerámicos', 'Impermeabilizar techo', 'Reparar pared'],
+    aire: ['Limpieza y carga de gas', 'Instalar Split nuevo', 'No enfría bien', 'Pierde agua adentro']
+  };
+
+  function openArmarPedido(catOverride, tradeOverride) {
+    safeFeedback();
+    const homeInput = document.getElementById('sp-home-job-input');
+    const typed = homeInput ? homeInput.value.trim() : '';
+    if (typed) {
+      state.armarPedido.desc = typed;
+      if (!catOverride) {
+        const inf = inferTradeFromText(typed);
+        catOverride = inf.cat;
+        tradeOverride = inf.name;
+      }
+    }
+    if (catOverride) state.armarPedido.cat = catOverride;
+    if (tradeOverride) state.armarPedido.trade = tradeOverride;
+    const savedAddrs = getSavedAddresses();
+    if (savedAddrs.length > 0 && !state.armarPedido.address) {
+      state.armarPedido.address = `${savedAddrs[0].street}, Villa María`;
+    }
+    goScreen('armar-pedido');
+  }
+
+  function renderArmarPedidoScreen() {
+    const grid = document.getElementById('sp-armar-trade-grid');
+    if (grid) {
+      grid.innerHTML = TRADE_CATALOG.map(t => `
+        <button type="button" class="sp-trade-choice ${state.armarPedido.cat === t.cat ? 'active' : ''}" onclick="SademyPP.selectArmarTrade('${t.cat}', '${t.name}')">
+          ${getTradeSvg(t.cat)}
+          <span>${t.name}</span>
+        </button>
+      `).join('');
+    }
+    const chips = document.getElementById('sp-armar-quick-chips');
+    if (chips) {
+      const list = ARMAR_CHIPS[state.armarPedido.cat] || ARMAR_CHIPS.electricidad;
+      chips.innerHTML = list.map(lbl => `
+        <button type="button" class="sp-qchip" onclick="SademyPP.appendArmarChip('${lbl.replace(/'/g, '')}', this)">+ ${lbl}</button>
+      `).join('');
+    }
+    const descEl = document.getElementById('sp-armar-desc-input');
+    if (descEl) descEl.value = state.armarPedido.desc || '';
+    const whenEl = document.getElementById('sp-armar-when-input');
+    if (whenEl) whenEl.value = state.armarPedido.when || 'Mañana por la tarde (14 a 18 hs)';
+    const addrEl = document.getElementById('sp-armar-addr-input');
+    if (addrEl) addrEl.value = state.armarPedido.address || 'Av. Sarmiento 1250, Villa María';
+
+    const pBtn = document.getElementById('sp-armar-mode-prog');
+    const uBtn = document.getElementById('sp-armar-mode-urg');
+    if (pBtn) pBtn.className = `sp-rd ${state.armarPedido.mode === 'programado' ? 'on' : ''}`;
+    if (uBtn) uBtn.className = `sp-rd urgent ${state.armarPedido.mode === 'urgente' ? 'on' : ''}`;
+    renderArmarPhotoTiles();
+  }
+
+  function selectArmarTrade(cat, trade) {
+    safeFeedback();
+    state.armarPedido.cat = cat;
+    state.armarPedido.trade = trade;
+    renderArmarPedidoScreen();
+  }
+
+  function appendArmarChip(text, btn) {
+    safeFeedback();
+    const descEl = document.getElementById('sp-armar-desc-input');
+    const cur = (descEl ? descEl.value.trim() : '');
+    const next = cur ? `${cur}. ${text}` : text;
+    state.armarPedido.desc = next;
+    if (descEl) descEl.value = next;
+    if (btn) btn.classList.add('on');
+  }
+
+  function setArmarMode(mode) {
+    safeFeedback();
+    state.armarPedido.mode = mode;
+    if (mode === 'urgente') state.armarPedido.when = 'Hoy lo antes posible (guardia)';
+    else state.armarPedido.when = 'Mañana por la tarde (14 a 18 hs)';
+    renderArmarPedidoScreen();
+  }
+
+  function renderArmarPhotoTiles() {
+    const wrap = document.getElementById('sp-armar-photo-tiles');
+    if (!wrap) return;
+    const photos = state.armarPedido.photos || [];
+    let html = photos.map((name, idx) => `
+      <div class="sp-tl filled">
+        <span style="font-size:18px;">📷</span>
+        <span style="word-break:break-word;font-size:10.5px;">${esc(name).slice(0, 14)}</span>
+        <button type="button" onclick="SademyPP.removeArmarPhoto(${idx})" style="border:0;background:transparent;color:#DC2626;font-size:11px;font-weight:800;cursor:pointer;">Quitar</button>
+      </div>
+    `).join('');
+    if (photos.length < 3) {
+      html += `
+        <button type="button" class="sp-tl" onclick="document.getElementById('sp-armar-photo-file')?.click()">
+          <span style="font-size:20px;">+</span>
+          <span>Sumar foto</span>
+        </button>
+      `;
+    }
+    wrap.innerHTML = html;
+  }
+
+  function handleArmarPhotos(inputEl) {
+    const files = Array.from(inputEl.files || []).slice(0, 3);
+    state.armarPedido.photos = [...(state.armarPedido.photos || []), ...files.map(f => f.name)].slice(0, 3);
+    renderArmarPhotoTiles();
+  }
+
+  function removeArmarPhoto(idx) {
+    state.armarPedido.photos = (state.armarPedido.photos || []).filter((_, i) => i !== idx);
+    renderArmarPhotoTiles();
+  }
+
+  async function submitArmarPedido() {
+    safeFeedback();
+    const desc = (document.getElementById('sp-armar-desc-input')?.value || '').trim() || `Trabajo de ${state.armarPedido.trade}`;
+    const when = (document.getElementById('sp-armar-when-input')?.value || '').trim() || 'A coordinar';
+    const address = (document.getElementById('sp-armar-addr-input')?.value || '').trim() || 'Villa María, Córdoba';
+    state.armarPedido.desc = desc;
+    state.armarPedido.when = when;
+    state.armarPedido.address = address;
+    state.jobDescription = desc;
+
+    if (state.armarPedido.mode === 'urgente') {
+      state.selectedEmergency = { id: 'custom', label: desc.slice(0, 34), trade: state.armarPedido.trade, cat: state.armarPedido.cat };
+      state.urgenteAddress = address;
+      goScreen('urgent-searching');
+      return;
+    }
+
+    const matchingPros = getProsWithDistance(state.armarPedido.cat).slice(0, 3);
+    const basePrices = [21500, 23800, 19900];
+    const quotes = matchingPros.map((p, idx) => ({
+      id: `quote-${Date.now()}-${idx}`,
+      proId: p.id,
+      proName: p.name,
+      trade: p.trade,
+      matricula: p.matricula || 'Verificada',
+      rating: p.rating || 4.9,
+      reviewsCount: p.reviewsCount || 24,
+      totalPrice: basePrices[idx] || 22000,
+      warrantyMonths: Number(p.warrantyMonths || (idx === 1 ? 12 : 6)),
+      warrantyTerms: idx === 1 ? 'Garantía escrita de 12 meses en instalación y materiales.' : 'Garantía escrita de 6 meses sobre mano de obra.',
+      scheduleSlot: idx === 0 ? when : (idx === 1 ? 'Pasado mañana · 9:00 hs' : 'Hoy después de las 18:00 hs'),
+      note: p.bio || 'Llevo herramientas completas y repuestos homologados.'
+    }));
+
+    const orderId = `ORD-2026-${Math.floor(100 + Math.random() * 899)}`;
+    const clientName = (typeof appState !== 'undefined' && appState.currentUser?.name) || 'Cliente Sademy';
+    const newOrder = {
+      id: orderId,
+      clientId: (typeof appState !== 'undefined' && appState.currentUser?.id) || 'usr-client-001',
+      clientName,
+      title: desc.slice(0, 68),
+      category: state.armarPedido.cat,
+      categoryName: state.armarPedido.trade,
+      description: desc,
+      address,
+      mode: 'programado',
+      scheduledDay: when,
+      photos: state.armarPedido.photos || [],
+      status: 'Presupuestos recibidos',
+      paid: false,
+      completed: false,
+      pin: generatePin(),
+      quotes
+    };
+
+    if (typeof appState !== 'undefined') {
+      if (!Array.isArray(appState.orders)) appState.orders = [];
+      appState.orders.unshift(newOrder);
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(typeof appState !== 'undefined' && appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify(newOrder)
+    }).catch(() => {});
+
+    state.pendingQuotesOrderId = orderId;
+    if (typeof showToast === 'function') showToast('¡Pedido publicado!', `${quotes.length} profesionales verificados enviaron presupuesto.`);
+    goScreen('presupuestos');
+  }
+
+  function selectEmergencyChip(text, trade, btn) {
+    safeFeedback();
+    const ta = document.getElementById('sp-urg-detail-text');
+    if (ta) ta.value = text;
+    document.querySelectorAll('#sp-screen-pedido-urgente .sp-qchip').forEach(c => c.classList.remove('on'));
+    if (btn) btn.classList.add('on');
+    const inf = inferTradeFromText(text);
+    state.selectedEmergency = { id: 'custom', label: text.slice(0, 32), trade: trade || inf.name, cat: inf.cat };
+  }
+
+  function submitDetailedUrgent() {
+    safeFeedback();
+    const txt = (document.getElementById('sp-urg-detail-text')?.value || '').trim();
+    const addr = (document.getElementById('sp-urg-detail-addr')?.value || '').trim();
+    if (txt) {
+      const inf = inferTradeFromText(txt);
+      state.selectedEmergency = { id: 'custom', label: txt.slice(0, 32), trade: inf.name, cat: inf.cat };
+      state.jobDescription = txt;
+    }
+    if (addr) state.urgenteAddress = addr;
+    goScreen('urgent-searching');
+  }
+
+  function renderPresupuestosScreen() {
+    const headEl = document.getElementById('sp-presupuestos-header');
+    const listEl = document.getElementById('sp-presupuestos-list');
+    if (!listEl) return;
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const order = orders.find(o => o.id === state.pendingQuotesOrderId) || orders.find(o => Array.isArray(o.quotes) && o.quotes.length > 0) || orders[0];
+    if (!order) {
+      if (headEl) headEl.innerHTML = '<h2>Todavía no hay presupuestos</h2>';
+      listEl.innerHTML = `<button type="button" class="sp-btn-pill-green" onclick="SademyPP.openArmarPedido()">Armar mi primer pedido →</button>`;
+      return;
+    }
+    state.pendingQuotesOrderId = order.id;
+    const quotes = Array.isArray(order.quotes) && order.quotes.length > 0 ? order.quotes : getFeaturedPros().map((p, idx) => ({
+      id: `q-auto-${idx}`,
+      proId: p.id,
+      proName: p.name,
+      trade: p.trade,
+      matricula: p.matricula || 'Verificada',
+      rating: p.rating || 4.9,
+      reviewsCount: p.reviewsCount || 32,
+      totalPrice: 21500 + idx * 2400,
+      warrantyMonths: idx === 1 ? 12 : 6,
+      warrantyTerms: 'Garantía escrita del profesional sobre mano de obra.',
+      scheduleSlot: 'Mañana 15:00 hs',
+      note: p.bio
+    }));
+
+    if (headEl) {
+      headEl.innerHTML = `
+        <div class="sp-pub-card" style="padding:18px 20px;border-radius:22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <span class="sp-badge-mint">${esc(order.categoryName || 'Oficio')} · ${quotes.length} presupuestos</span>
+            <h1 style="margin:6px 0 2px;font-size:24px;font-weight:800;">${esc(order.title)}</h1>
+            <div style="font-size:13px;color:#5B6670;font-weight:600;">${esc(order.address || 'Villa María')} · Pago protegido con PIN</div>
+          </div>
+          <button type="button" class="sp-pc-btn" onclick="SademyPP.openArmarPedido()">Editar pedido</button>
+        </div>
+      `;
+    }
+
+    listEl.innerHTML = quotes.map((q, idx) => `
+      <div class="sp-quote-card ${idx === 0 ? 'featured' : ''}">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="sp-av-circle ${idx === 1 ? 'green' : ''}" style="width:46px;height:46px;font-size:15px;">${getInitials(q.proName)}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <b style="font-size:16px;">${esc(q.proName)}</b>
+              ${idx === 0 ? '<span class="sp-badge-mint">RECOMENDADO</span>' : ''}
+            </div>
+            <div style="font-size:12.5px;color:#5B6670;font-weight:600;">${esc(q.trade || 'Matriculado')} · ${Number(q.rating || 4.9).toFixed(1).replace('.', ',')} ★</div>
+          </div>
+        </div>
+        <div style="background:#FAF7EA;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:#5B6670;">PRESUPUESTO TOTAL</div>
+            <div style="font-size:26px;font-weight:800;color:#131B22;">${formatARS(q.totalPrice)}</div>
+          </div>
+          <span class="sp-badge-mint">Garantía ${q.warrantyMonths || 6} meses</span>
+        </div>
+        <div style="font-size:13px;color:#2A343C;line-height:1.45;"><b>Disponible:</b> ${esc(q.scheduleSlot || 'A coordinar')}<br>${esc(q.warrantyTerms || q.note || 'Incluye revisión completa y prueba final.')}</div>
+        <div style="display:flex;gap:8px;margin-top:auto;">
+          <button type="button" class="sp-btn-pill-green" style="flex:1;min-height:46px;font-size:14px;" onclick="SademyPP.acceptQuoteFromList('${order.id}', '${q.id}')">Elegir y pagar protegido</button>
+          <button type="button" class="sp-pc-btn" style="min-height:46px;padding:0 14px;" onclick="SademyPP.openChatScreen('${esc(q.proName).replace(/'/g, '')}', 'client', '${order.id}')">Chat</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function acceptQuoteFromList(orderId, quoteId) {
+    safeFeedback();
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const order = orders.find(o => o.id === orderId);
+    const quote = order && Array.isArray(order.quotes) ? (order.quotes.find(q => q.id === quoteId) || order.quotes[0]) : null;
+    const price = Number((quote && quote.totalPrice) || 22800);
+    const proName = (quote && quote.proName) || 'Marcos R.';
+    const warrantyMonths = Number((quote && quote.warrantyMonths) || 6);
+    const pin = (order && order.pin) || generatePin();
+
+    state.activeOrder = {
+      ...state.activeOrder,
+      orderId,
+      proId: (quote && quote.proId) || 'pro-1',
+      proName,
+      proInitials: getInitials(proName),
+      proTrade: (quote && quote.trade) || 'Matriculado',
+      summaryJob: (order && order.title) || 'Trabajo confirmado',
+      priceLabor: price,
+      insuranceFee: 0,
+      totalEscrow: price,
+      warrantyMonths,
+      pin,
+      trackingStep: 2
+    };
+
+    if (order) {
+      order.hiredPro = { id: state.activeOrder.proId, name: proName, trade: state.activeOrder.proTrade, price };
+      order.totalEscrow = price;
+      order.warrantyMonths = warrantyMonths;
+      order.warrantyTerms = quote && quote.warrantyTerms;
+      order.paid = true;
+      order.pin = pin;
+      order.escrowCode = order.escrowCode || `ESCROW-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      order.status = 'En camino · Pago en custodia';
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+
+    fetch('/api/orders', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(typeof appState !== 'undefined' && appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify({ action: 'accept-quote', orderId, quoteId, proName, amount: price, warrantyMonths, paid: true })
+    }).catch(() => {});
+
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') showToast('¡Presupuesto aceptado!', `Pago de ${formatARS(price)} en custodia. Tu PIN de liberación es ${pin}.`);
+    goScreen('urgent-tracking');
+  }
+
+  /* ---- CALIFICÁ EL TRABAJO (M39 / P25) ---- */
+  function openRateWork(orderId) {
+    safeFeedback();
+    if (orderId) state.activeOrder.orderId = orderId;
+    goScreen('calificar');
+  }
+
+  function renderCalificarScreen() {
+    const chip = document.getElementById('sp-cal-pro-chip');
+    if (chip) {
+      chip.innerHTML = `<span class="sp-av-circle green" style="width:30px;height:30px;font-size:11px;">${getInitials(state.activeOrder.proName)}</span><span>${esc(state.activeOrder.proName)} · ${esc(state.activeOrder.summaryJob)}</span>`;
+    }
+    const row = document.getElementById('sp-cal-stars-row');
+    if (row) {
+      row.innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" class="sp-rate-star-btn ${n <= state.rating ? 'on' : ''}" onclick="SademyPP.setCalRating(${n})">★</button>
+      `).join('');
+    }
+    const tags = ['Prolijo y limpio', 'Puntual', 'Precio justo', 'Explicó todo', 'Resolvió rápido'];
+    const tagsEl = document.getElementById('sp-cal-tags');
+    if (tagsEl) {
+      tagsEl.innerHTML = tags.map(t => `
+        <button type="button" class="sp-qchip ${(state.calificarTags || []).includes(t) ? 'on' : ''}" onclick="SademyPP.toggleCalTag('${t}')">${t}</button>
+      `).join('');
+    }
+  }
+
+  function setCalRating(n) {
+    safeFeedback();
+    state.rating = n;
+    renderCalificarScreen();
+    renderCompletedStars();
+  }
+
+  function toggleCalTag(tag) {
+    safeFeedback();
+    const list = state.calificarTags || [];
+    state.calificarTags = list.includes(tag) ? list.filter(x => x !== tag) : [...list, tag];
+    renderCalificarScreen();
+  }
+
+  function submitCalificar() {
+    safeFeedback();
+    const comment = (document.getElementById('sp-cal-comment')?.value || '').trim() || 'Excelente atención y trabajo terminado según presupuesto.';
+    if (typeof PROFESSIONALS_DATA !== 'undefined') {
+      const pro = PROFESSIONALS_DATA.find(p => p.id === state.activeOrder.proId) || PROFESSIONALS_DATA[0];
+      if (pro) {
+        const nextCount = (pro.reviewsCount || 30) + 1;
+        pro.rating = Number((((pro.rating || 4.9) * (nextCount - 1) + state.rating) / nextCount).toFixed(2));
+        pro.reviewsCount = nextCount;
+        if (!Array.isArray(pro.reviewsList)) pro.reviewsList = [];
+        pro.reviewsList.unshift({
+          author: (typeof appState !== 'undefined' && appState.currentUser?.name) || 'Cliente Sademy',
+          rating: state.rating,
+          text: comment,
+          date: 'Hoy'
+        });
+      }
+    }
+    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
+      const ord = appState.orders.find(o => o.id === state.activeOrder.orderId);
+      if (ord) {
+        ord.completed = true;
+        ord.status = 'Finalizado y calificado';
+        ord.review = { stars: state.rating, comment, tags: state.calificarTags || [] };
+        if (typeof saveAppState === 'function') saveAppState();
+      }
+    }
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') showToast('¡Gracias por tu reseña!', 'Tu calificación ayuda a toda la comunidad Sademy.');
+    goScreen('mis-pedidos');
+  }
+
+  /* ---- ACTIVIDAD (M40) & MIS PEDIDOS (M21 / P16) ---- */
+  function switchActividadTab(tab) {
+    safeFeedback();
+    state.actividadTab = tab;
+    document.querySelectorAll('[data-act-tab]').forEach(b => b.classList.toggle('active', b.dataset.actTab === tab));
+    renderActividadScreen();
+  }
+
+  function renderActividadScreen() {
+    const el = document.getElementById('sp-actividad-content');
+    if (!el) return;
+    const tab = state.actividadTab || 'pedidos';
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+
+    if (tab === 'mensajes') {
+      const threads = Object.keys((typeof appState !== 'undefined' && appState.chatThreads) || { 'Marcos R.': [], 'Sofía L.': [] });
+      el.innerHTML = threads.map(name => `
+        <button type="button" class="sp-help-card" onclick="SademyPP.openChatScreen('${esc(name).replace(/'/g, '')}', 'client')">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="sp-av-circle green" style="width:44px;height:44px;font-size:14px;">${getInitials(name)}</span>
+            <div>
+              <b style="font-size:15.5px;display:block;">${esc(name)}</b>
+              <span style="font-size:13px;color:#5B6670;">Tocar para abrir conversación y presupuestos</span>
+            </div>
+          </div>
+          <span style="font-weight:800;color:#12795A;">Chat →</span>
+        </button>
+      `).join('');
+      return;
+    }
+
+    if (tab === 'avisos') {
+      el.innerHTML = (state.avisos || []).map(a => `
+        <button type="button" class="sp-help-card" style="${a.unread ? 'border-color:#12795A;background:#F4FAF7;' : ''}" onclick="SademyPP.openAvisoTarget('${a.id}', '${a.targetScreen}')">
+          <div>
+            <b style="font-size:15px;display:block;">${esc(a.title)}</b>
+            <span style="font-size:13px;color:#5B6670;">${esc(a.sub)} · ${esc(a.time)}</span>
+          </div>
+          ${a.unread ? '<span class="sp-badge-mint">Nuevo</span>' : '<span style="color:#5B6670;">›</span>'}
+        </button>
+      `).join('');
+      return;
+    }
+
+    el.innerHTML = orders.length === 0
+      ? `<div class="sp-pub-card" style="padding:26px;text-align:center;"><h3>Todavía no tenés actividad</h3><button type="button" class="sp-btn-pill-green" style="margin-top:12px;" onclick="SademyPP.openArmarPedido()">+ Armar mi primer pedido</button></div>`
+      : orders.map(o => renderOrderCardHtml(o)).join('');
+  }
+
+  function renderOrderCardHtml(o) {
+    const proName = (o.hiredPro && o.hiredPro.name) || (o.quotes && o.quotes[0]?.proName) || 'Profesional asignado';
+    const hasQuotes = !o.paid && Array.isArray(o.quotes) && o.quotes.length > 0;
+    const isClaim = String(o.status || '').toLowerCase().includes('mediación') || String(o.status || '').toLowerCase().includes('reclamo');
+    return `
+      <div class="sp-order-row-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+          <div>
+            <span class="${o.completed ? 'sp-badge-mint' : (isClaim ? 'sp-badge-amber-soft' : 'sp-badge-dark-soft')}">${esc(o.status || 'Activo')}</span>
+            <h3 style="margin:6px 0 2px;font-size:17px;font-weight:800;">${esc(o.title)}</h3>
+            <div style="font-size:13px;color:#5B6670;font-weight:600;">${esc(proName)} · ${esc(o.address || 'Villa María')} · Garantía ${o.warrantyMonths || 6} meses</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:19px;font-weight:800;">${formatARS(o.totalEscrow || (o.quotes && o.quotes[0]?.totalPrice) || 22800)}</div>
+            ${o.paid && o.pin && !o.completed ? `<div style="font-size:12px;font-weight:800;color:#12795A;">PIN custodia: ${esc(o.pin)}</div>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #EFE9D3;">
+          ${hasQuotes ? `<button type="button" class="sp-pc-btn verde" style="min-height:38px;font-size:13px;" onclick="SademyPP.openOrderQuotes('${o.id}')">Ver ${o.quotes.length} presupuestos</button>` : ''}
+          ${o.paid && !o.completed ? `<button type="button" class="sp-pc-btn verde" style="min-height:38px;font-size:13px;" onclick="SademyPP.openOrderCompletion('${o.id}')">Ingresar PIN y pagar</button>` : ''}
+          ${isClaim ? `<button type="button" class="sp-pc-btn" style="min-height:38px;font-size:13px;background:#FFF3D6;" onclick="SademyPP.openClaimDetail('${o.id}')">Seguimiento reclamo</button>` : `<button type="button" class="sp-pc-btn" style="min-height:38px;font-size:13px;" onclick="SademyPP.openReportProblem('${o.id}')">Garantía / Reclamo</button>`}
+          <button type="button" class="sp-pc-btn" style="min-height:38px;font-size:13px;" onclick="SademyPP.openChatScreen('${esc(proName).replace(/'/g, '')}', 'client', '${o.id}')">Chat</button>
+          ${o.completed ? `<button type="button" class="sp-sec-link" onclick="SademyPP.openArmarPedido('${esc(o.category || 'electricidad')}', '${esc(o.categoryName || 'Electricidad')}')">Volver a pedir →</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function openOrderQuotes(orderId) {
+    state.pendingQuotesOrderId = orderId;
+    goScreen('presupuestos');
+  }
+
+  function openOrderCompletion(orderId) {
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const o = orders.find(x => x.id === orderId);
+    if (o) {
+      state.activeOrder.orderId = o.id;
+      state.activeOrder.proName = (o.hiredPro && o.hiredPro.name) || 'Marcos R.';
+      state.activeOrder.proInitials = getInitials(state.activeOrder.proName);
+      state.activeOrder.summaryJob = o.title;
+      state.activeOrder.totalEscrow = Number(o.totalEscrow || 24500);
+      if (o.pin) state.activeOrder.pin = String(o.pin);
+    }
+    goScreen('completed');
+  }
+
+  function switchMisPedidosTab(tab) {
+    safeFeedback();
+    state.misPedidosTab = tab;
+    document.querySelectorAll('[data-orders-tab]').forEach(b => b.classList.toggle('active', b.dataset.ordersTab === tab));
+    renderMisPedidosScreen();
+  }
+
+  function renderMisPedidosScreen() {
+    const el = document.getElementById('sp-mis-pedidos-list');
+    if (!el) return;
+    const tab = state.misPedidosTab || 'activos';
+    const all = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const list = all.filter(o => tab === 'terminados' ? Boolean(o.completed || o.cancelled) : (!o.completed && !o.cancelled));
+    el.innerHTML = list.length === 0
+      ? `<div class="sp-pub-card" style="padding:26px;text-align:center;"><b>No hay pedidos en esta pestaña</b><div style="margin-top:10px;"><button type="button" class="sp-btn-pill-green" style="width:auto;" onclick="SademyPP.openArmarPedido()">+ Armar nuevo pedido</button></div></div>`
+      : list.map(o => renderOrderCardHtml(o)).join('');
+  }
+
+  /* ---- CHAT 2-COL CLIENTE & PRO + ARMAR PRESUPUESTO INLINE (M14 / M41 / M42 / P13) ---- */
+  function openChatScreen(threadKey, perspective, orderId) {
+    safeFeedback();
+    if (threadKey) state.chatState.threadKey = threadKey;
+    if (perspective) state.chatState.perspective = perspective;
+    if (orderId) state.chatState.orderId = orderId;
+    goScreen('chat');
+  }
+
+  function goBackFromChat() {
+    goScreen(state.chatState.perspective === 'pro' ? 'pro-panel' : 'actividad');
+  }
+
+  function toggleChatPerspective() {
+    safeFeedback();
+    state.chatState.perspective = state.chatState.perspective === 'pro' ? 'client' : 'pro';
+    renderChatScreen();
+  }
+
+  function toggleChatAttachDrawer() {
+    safeFeedback();
+    state.chatState.attachOpen = !state.chatState.attachOpen;
+    const d = document.getElementById('sp-chat-attach-drawer');
+    if (d) d.style.display = state.chatState.attachOpen ? 'grid' : 'none';
+  }
+
+  function renderChatScreen() {
+    const key = state.chatState.threadKey || 'Marcos R.';
+    const isProView = state.chatState.perspective === 'pro';
+    const modeBtn = document.getElementById('sp-chat-mob-mode-btn');
+    if (modeBtn) modeBtn.textContent = isProView ? 'Vista Cliente' : 'Vista Pro';
+    const mobTitle = document.getElementById('sp-chat-mob-title');
+    if (mobTitle) mobTitle.textContent = key;
+
+    const threadsMap = (typeof appState !== 'undefined' && appState.chatThreads) || {};
+    const names = Array.from(new Set([key, 'Marcos R.', 'Sofía L.', ...Object.keys(threadsMap)]));
+    const side = document.getElementById('sp-chat-threads-list');
+    if (side) {
+      side.innerHTML = `<div style="font-size:12px;font-weight:800;color:#5B6670;padding:2px 4px;">CONVERSACIONES</div>` + names.slice(0, 6).map(n => `
+        <button type="button" class="sp-chat-thread-btn ${n === key ? 'active' : ''}" onclick="SademyPP.openChatScreen('${esc(n).replace(/'/g, '')}', '${state.chatState.perspective}')">
+          <span class="sp-av-circle green" style="width:38px;height:38px;font-size:13px;">${getInitials(n)}</span>
+          <div style="flex:1;min-width:0;">
+            <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n)}</b>
+            <span style="font-size:11.5px;color:#5B6670;">Sademy · Custodia y presupuestos</span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    const head = document.getElementById('sp-chat-head');
+    if (head) {
+      head.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="sp-av-circle green" style="width:42px;height:42px;font-size:14px;">${getInitials(key)}</span>
+          <div>
+            <b style="font-size:16px;">${esc(key)}</b>
+            <div style="font-size:12px;color:#12795A;font-weight:700;">Verificado en Sademy · ${isProView ? 'Respondiendo como Profesional' : 'Chat protegido'}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.toggleChatPerspective()">${isProView ? 'Cambiar a Cliente' : 'Modo Profesional'}</button>
+          <button type="button" class="sp-pc-btn verde" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.goScreen('armar-presupuesto')">+ Armar presupuesto</button>
+        </div>
+      `;
+    }
+
+    const hasPaid = (typeof appState !== 'undefined' && Array.isArray(appState.orders))
+      ? appState.orders.some(o => o.paid && !o.completed && (o.hiredPro?.name === key || o.clientName === key))
+      : false;
+    const bar = document.getElementById('sp-chat-custody-bar');
+    if (bar) {
+      bar.className = `sp-chat-custody-bar ${hasPaid ? 'paid' : ''}`;
+      bar.innerHTML = hasPaid
+        ? '<span>✓ Custodia Escrow confirmada · Tu contacto está habilitado y la garantía escrita activa.</span>'
+        : '<span>🔒 Para tu seguridad y garantía, no pases teléfonos ni pagues por fuera antes de aceptar el presupuesto.</span>';
+    }
+
+    fetch(`/api/chat?thread=${encodeURIComponent(key)}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && Array.isArray(data.messages) && data.messages.length > 0 && typeof appState !== 'undefined') {
+          appState.chatThreads[key] = data.messages;
+        }
+        renderChatFeedItems(key);
+      })
+      .catch(() => renderChatFeedItems(key));
+  }
+
+  function renderChatFeedItems(key) {
+    const feed = document.getElementById('sp-chat-feed');
+    if (!feed) return;
+    const list = (typeof appState !== 'undefined' && appState.chatThreads && appState.chatThreads[key]) || [
+      { sender: 'worker', text: `Hola! Vi tu solicitud en Villa María. Contame si querés coordinar visita o te paso presupuesto por acá.`, time: '10:05' }
+    ];
+    feed.innerHTML = list.map(m => {
+      if (m.sender === 'system') return `<div class="sp-msg-bubble system">${esc(m.text)}</div>`;
+      if (m.quote) {
+        const q = m.quote;
+        const accepted = q.status === 'accepted';
+        return `
+          <div class="sp-msg-quote-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="sp-badge-mint">PRESUPUESTO FORMAL</span>
+              <span style="font-size:11.5px;font-weight:800;color:#5B6670;">${esc(m.time || 'Ahora')}</span>
+            </div>
+            <b style="font-size:15px;">${esc(q.title || 'Trabajo presupuestado')}</b>
+            <div style="font-size:12.5px;color:#5B6670;">Mano de obra ${formatARS(q.labor || 0)} · Mat. ${formatARS(q.materials || 0)}<br><b>Garantía ${q.warrantyMonths || 6} meses</b> · ${esc(q.scheduleSlot || 'A coordinar')}</div>
+            <div style="font-size:21px;font-weight:800;color:#12795A;">Total: ${formatARS(q.totalPrice || 22800)}</div>
+            ${accepted
+              ? '<div class="sp-badge-mint" style="justify-content:center;">✓ Aceptado y en custodia</div>'
+              : `<button type="button" class="sp-btn-pill-green" style="min-height:42px;font-size:13.5px;" onclick="SademyPP.acceptChatQuote('${q.quoteId}', ${q.totalPrice}, ${q.warrantyMonths || 6})">Aceptar y pagar protegido →</button>`}
+          </div>
+        `;
+      }
+      if (m.attachment) {
+        return `<div class="sp-msg-bubble worker"><b>📎 ${esc(m.attachment.filename)}</b><div style="font-size:11.5px;color:#5B6670;">${esc(m.attachment.filesize || 'Adjunto')} · ${esc(m.time || '')}</div></div>`;
+      }
+      return `
+        <div class="sp-msg-bubble ${m.sender === 'client' ? 'client' : 'worker'}">
+          <div>${esc(m.text)}</div>
+          <div style="font-size:10.5px;opacity:.72;text-align:right;margin-top:4px;">${esc(m.time || 'Ahora')}</div>
+        </div>
+      `;
+    }).join('');
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  async function sendChatMessageScreen() {
+    const input = document.getElementById('sp-chat-input');
+    const text = input ? input.value.trim() : '';
+    if (!text) return;
+    input.value = '';
+    const key = state.chatState.threadKey || 'Marcos R.';
+    const sender = state.chatState.perspective === 'pro' ? 'worker' : 'client';
+    const hasPaid = (typeof appState !== 'undefined' && Array.isArray(appState.orders))
+      ? appState.orders.some(o => o.paid && !o.completed && (o.hiredPro?.name === key || o.clientName === key))
+      : false;
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ thread: key, sender, text, hasPaidCustody: hasPaid })
+      });
+      const data = await res.json();
+      if (data && Array.isArray(data.messages) && typeof appState !== 'undefined') {
+        appState.chatThreads[key] = data.messages;
+        if (data.masked && typeof showToast === 'function') {
+          showToast('Contacto protegido', 'No se permiten teléfonos ni emails antes de pagar en custodia.');
+        }
+        renderChatFeedItems(key);
+        return;
+      }
+    } catch (_) {}
+    if (typeof appState !== 'undefined') {
+      if (!appState.chatThreads[key]) appState.chatThreads[key] = [];
+      appState.chatThreads[key].push({ sender, text, time: 'Ahora' });
+      renderChatFeedItems(key);
+    }
+  }
+
+  async function sendChatAttachment(kind) {
+    safeFeedback();
+    toggleChatAttachDrawer();
+    const map = {
+      foto: { filename: 'Foto_del_trabajo.jpg', filesize: '1.4 MB · Imagen adjunta' },
+      camara: { filename: 'Video_revision_tablero.mp4', filesize: '3.2 MB · Video corto' },
+      ubicacion: { filename: `Ubicación: ${state.armarPedido.address || 'Villa María, Córdoba'}`, filesize: 'Punto aproximado de visita' }
+    };
+    const key = state.chatState.threadKey || 'Marcos R.';
+    const sender = state.chatState.perspective === 'pro' ? 'worker' : 'client';
+    await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ thread: key, sender, text: `📎 ${map[kind]?.filename || 'Adjunto'}`, attachment: map[kind] })
+    }).then(r => r.ok ? r.json() : null).then(data => {
+      if (data && Array.isArray(data.messages) && typeof appState !== 'undefined') {
+        appState.chatThreads[key] = data.messages;
+        renderChatFeedItems(key);
+      }
+    }).catch(() => {});
+  }
+
+  function openChatQuoteBuilder(orderId, clientName, title) {
+    if (orderId) state.chatState.orderId = orderId;
+    if (clientName) state.chatState.threadKey = clientName;
+    state.chatState.perspective = 'pro';
+    const dEl = document.getElementById('sp-quote-build-desc');
+    if (dEl && title) dEl.value = title;
+    goScreen('armar-presupuesto');
+  }
+
+  function updateQuoteBuildTotal() {
+    const l = Number(document.getElementById('sp-quote-build-labor')?.value || 0);
+    const m = Number(document.getElementById('sp-quote-build-mat')?.value || 0);
+    const el = document.getElementById('sp-quote-build-total');
+    if (el) el.textContent = formatARS(l + m);
+  }
+
+  async function sendQuoteFromChatBuilder() {
+    safeFeedback();
+    const desc = document.getElementById('sp-quote-build-desc')?.value.trim() || 'Trabajo técnico profesional';
+    const labor = Number(document.getElementById('sp-quote-build-labor')?.value || 18000);
+    const materials = Number(document.getElementById('sp-quote-build-mat')?.value || 0);
+    const totalPrice = labor + materials;
+    const warrantyMonths = Number(document.getElementById('sp-quote-build-warranty')?.value || 6);
+    const warrantyTerms = document.getElementById('sp-quote-build-wterms')?.value.trim() || 'Cobertura escrita sobre mano de obra.';
+    const scheduleSlot = document.getElementById('sp-quote-build-slot')?.value.trim() || 'Mañana 16:00 hs';
+    const key = state.chatState.threadKey || 'Marcos R.';
+    const quoteId = `q-${Date.now()}`;
+
+    const plan = getActiveProPlanData();
+    const targetOrderId = state.chatState.orderId || ((typeof appState !== 'undefined' && appState.orders?.[0]?.id) || 'ORD-2026-101');
+    const quotePayload = { id: quoteId, proName: state.proPanel.profileName || 'Marcos R.', totalPrice, laborPrice: labor, materialsPrice: materials, warrantyMonths, warrantyTerms, scheduleSlot };
+
+    const resOrder = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(typeof appState !== 'undefined' && appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+      },
+      body: JSON.stringify({
+        action: 'add-quote',
+        orderId: targetOrderId,
+        userId: typeof appState !== 'undefined' ? appState.currentUser?.id : null,
+        proPlan: plan.id,
+        quote: quotePayload
+      })
+    }).then(r => r.json()).catch(() => null);
+
+    if (resOrder && resOrder.quotaExceeded) {
+      if (typeof showToast === 'function') showToast('Límite mensual alcanzado', resOrder.error || 'Actualizá a PRO Destacado para cotizar sin límites.');
+      openProPanel('suscripcion');
+      return;
+    }
+
+    await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        thread: key,
+        sender: 'worker',
+        text: `Presupuesto enviado: ${desc} por ${formatARS(totalPrice)}`,
+        quote: { quoteId, title: desc, labor, materials, totalPrice, warrantyMonths, warrantyTerms, scheduleSlot, status: 'pending' }
+      })
+    }).catch(() => {});
+
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    if (typeof showToast === 'function') showToast('Presupuesto enviado', 'El cliente ya puede aceptarlo y pagar protegido en el chat.');
+    goScreen('chat');
+  }
+
+  async function acceptChatQuote(quoteId, totalPrice, warrantyMonths) {
+    safeFeedback();
+    const key = state.chatState.threadKey || 'Marcos R.';
+    const orderId = state.chatState.orderId || ((typeof appState !== 'undefined' && appState.orders?.[0]?.id) || 'ORD-2026-101');
+    await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'accept-quote-msg', thread: key, quoteId })
+    }).catch(() => {});
+    await acceptQuoteFromList(orderId, quoteId);
+  }
+
+  /* ---- GARANTÍA & RECLAMOS (M10 / M11 / M12 / M27 / P10 / P11) ---- */
+  function renderGarantiaScreen() {
+    const el = document.getElementById('sp-garantia-active-list');
+    if (!el) return;
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    el.innerHTML = orders.slice(0, 3).map(o => `
+      <div style="background:#FAF7EA;border:1px solid #E6DFC4;border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="min-width:0;">
+          <b style="font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.title)}</b>
+          <span style="font-size:12px;color:#5B6670;">Garantía ${o.warrantyMonths || 6} meses · ${esc(o.hiredPro?.name || 'Profesional')}</span>
+        </div>
+        <button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.openReportProblem('${o.id}')">Reclamar</button>
+      </div>
+    `).join('');
+  }
+
+  function openReportProblem(orderId) {
+    safeFeedback();
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const target = orders.find(o => o.id === orderId) || orders[0];
+    state.reclamoState.orderId = (target && target.id) || state.activeOrder.orderId;
+    goScreen('reclamo-nuevo');
+  }
+
+  function renderReclamoNuevoScreen() {
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const ord = orders.find(o => o.id === state.reclamoState.orderId) || { title: state.activeOrder.summaryJob, hiredPro: { name: state.activeOrder.proName }, warrantyMonths: 6 };
+    const ban = document.getElementById('sp-reclamo-order-banner');
+    if (ban) {
+      ban.textContent = `Pedido: ${ord.title} · Profesional: ${ord.hiredPro?.name || 'Marcos R.'} · Garantía escrita ${ord.warrantyMonths || 6} meses`;
+    }
+    const reasons = [
+      'El problema volvió a aparecer o no quedó resuelto',
+      'Faltó terminar parte del trabajo presupuestado',
+      'Hubo algún daño o filtración luego de la visita',
+      'Diferencia en el importe o materiales'
+    ];
+    const rEl = document.getElementById('sp-reclamo-reasons');
+    if (rEl) {
+      rEl.innerHTML = reasons.map(r => `
+        <button type="button" class="sp-rd ${state.reclamoState.reason === r ? 'on' : ''}" onclick="SademyPP.setReclamoReason('${r.replace(/'/g, '')}')">
+          <span class="sp-rd-dot"></span>
+          <span style="font-size:13.5px;font-weight:700;">${r}</span>
+        </button>
+      `).join('');
+    }
+  }
+
+  function setReclamoReason(reason) {
+    state.reclamoState.reason = reason;
+    renderReclamoNuevoScreen();
+  }
+
+  function setReclamoPref(pref, btn) {
+    state.reclamoState.pref = pref;
+    document.querySelectorAll('#sp-screen-reclamo-nuevo .sp-qchip').forEach(c => c.classList.remove('on'));
+    if (btn) btn.classList.add('on');
+  }
+
+  async function submitReclamo() {
+    safeFeedback();
+    const orderId = state.reclamoState.orderId || state.activeOrder.orderId;
+    const detail = (document.getElementById('sp-reclamo-detail')?.value || '').trim() || 'El trabajo necesita revisión dentro del plazo de garantía.';
+    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.status = 'En mediación · Fondos retenidos';
+        ord.dispute = { id: `REC-${Math.floor(100 + Math.random() * 899)}`, reason: state.reclamoState.reason, detail, status: 'Esperando respuesta del profesional' };
+        if (typeof saveAppState === 'function') saveAppState();
+      }
+    }
+    await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'open-dispute', orderId, reason: state.reclamoState.reason, detail, preference: state.reclamoState.pref })
+    }).catch(() => {});
+    if (typeof showToast === 'function') showToast('Reclamo enviado', 'El profesional fue notificado y tus fondos permanecen protegidos.');
+    goScreen('reclamo-detalle');
+  }
+
+  function openClaimDetail(orderId) {
+    state.reclamoState.orderId = orderId;
+    goScreen('reclamo-detalle');
+  }
+
+  function renderReclamoDetalleScreen() {
+    const card = document.getElementById('sp-reclamo-detalle-card');
+    if (!card) return;
+    const orders = (typeof appState !== 'undefined' && Array.isArray(appState.orders)) ? appState.orders : [];
+    const ord = orders.find(o => o.id === state.reclamoState.orderId) || orders[0] || { id: state.activeOrder.orderId, title: state.activeOrder.summaryJob };
+    const disp = ord.dispute || { id: 'REC-412', reason: 'Revisión técnica solicitada', status: 'Esperando respuesta del profesional', proProposal: null };
+    const hasProp = Boolean(disp.proProposal);
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span class="sp-badge-amber-soft">${esc(disp.id || 'RECLAMO')} · ${esc(disp.status)}</span>
+        <span style="font-size:12.5px;color:#5B6670;font-weight:700;">${esc(ord.title)}</span>
+      </div>
+      <div class="sp-stepper" style="margin-top:8px;">
+        <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk done">✓</div><div class="sp-step-ln"></div></div><div class="sp-step-body"><b>1. Reclamo abierto</b><div style="font-size:13px;color:#5B6670;">${esc(disp.reason)}</div></div></div>
+        <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk ${hasProp ? 'done' : 'warn'}">${hasProp ? '✓' : '2'}</div><div class="sp-step-ln"></div></div><div class="sp-step-body"><b>2. Respuesta del profesional (24 hs)</b><div style="font-size:13px;color:#5B6670;">${hasProp ? esc(disp.proProposal) : 'El profesional recibió fotos y detalle para ofrecer solución sin costo.'}</div></div></div>
+        <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk">3</div></div><div class="sp-step-body" style="padding-bottom:2px;"><b>3. Confirmación y cierre</b><div style="font-size:13px;color:#5B6670;">Confirmás cuando esté solucionado o pedís intervención de Sademy.</div></div></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${!hasProp ? `<button type="button" class="sp-pc-btn" onclick="SademyPP.proposeReclamoSolution('${ord.id}')">Registrar propuesta del profesional</button>` : ''}
+        <button type="button" class="sp-btn-pill-green" style="flex:1;" onclick="SademyPP.resolveReclamo('${ord.id}', 'resolved')">¡Listo, se resolvió!</button>
+        <button type="button" class="sp-pc-btn" onclick="SademyPP.resolveReclamo('${ord.id}', 'escalate')">Pedir mediación Sademy</button>
+      </div>
+    `;
+  }
+
+  async function proposeReclamoSolution(orderId) {
+    safeFeedback();
+    const proposal = 'Paso mañana a la mañana entre 9 y 11 hs para revisarlo y corregirlo sin cargo bajo garantía.';
+    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.dispute = { ...(ord.dispute || {}), status: 'El profesional propuso una solución', proProposal: proposal };
+      }
+    }
+    await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'propose-claim-solution', orderId, proposal })
+    }).catch(() => {});
+    renderReclamoDetalleScreen();
+  }
+
+  async function resolveReclamo(orderId, resolution) {
+    safeFeedback();
+    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord && resolution !== 'escalate') {
+        ord.completed = true;
+        ord.status = 'Reclamo resuelto · Trabajo finalizado';
+        if (typeof saveAppState === 'function') saveAppState();
+      }
+    }
+    await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'resolve-dispute', orderId, resolution })
+    }).catch(() => {});
+    if (resolution === 'escalate') {
+      if (typeof showToast === 'function') showToast('Mediación activada', 'Un especialista de Sademy revisará tu caso en menos de 24 hs.');
+      renderReclamoDetalleScreen();
+      return;
+    }
+    if (typeof playSuccessChime === 'function') playSuccessChime();
+    goScreen('reclamo-resuelto');
+  }
+
+  /* ---- AVISOS (M16 / P14) ---- */
+  function renderAvisosScreen() {
+    const el = document.getElementById('sp-avisos-list');
+    if (!el) return;
+    el.innerHTML = (state.avisos || []).map(a => `
+      <button type="button" class="sp-help-card" style="${a.unread ? 'border-color:#12795A;background:#F4FAF7;' : ''}" onclick="SademyPP.openAvisoTarget('${a.id}', '${a.targetScreen}')">
+        <div>
+          <b style="font-size:15px;display:block;">${esc(a.title)}</b>
+          <span style="font-size:13px;color:#5B6670;">${esc(a.sub)} · ${esc(a.time)}</span>
+        </div>
+        ${a.unread ? '<span class="sp-badge-mint">Nuevo</span>' : '<span style="font-size:12px;color:#5B6670;">Leído</span>'}
+      </button>
+    `).join('');
+  }
+
+  function openAvisoTarget(id, targetScreen) {
+    state.avisos = (state.avisos || []).map(a => a.id === id ? { ...a, unread: false } : a);
+    const dot = document.getElementById('sp-pc-avisos-dot');
+    if (dot && !state.avisos.some(a => a.unread)) dot.style.display = 'none';
+    goScreen(targetScreen || 'actividad');
+  }
+
+  function markAllAvisosRead() {
+    safeFeedback();
+    state.avisos = (state.avisos || []).map(a => ({ ...a, unread: false }));
+    const dot = document.getElementById('sp-pc-avisos-dot');
+    if (dot) dot.style.display = 'none';
+    renderAvisosScreen();
+  }
+
+  /* ---- TODAS LAS RESEÑAS (M25 / P15) ---- */
+  function openAllReviews() {
+    goScreen('resenas');
+  }
+
+  function renderResenasScreen() {
+    const body = document.getElementById('sp-resenas-screen-body');
+    if (!body) return;
+    const list = typeof PROFESSIONALS_DATA !== 'undefined' ? PROFESSIONALS_DATA : [];
+    const pro = list.find(p => p.id === state.publicProId) || list[0] || { name: 'Marcos R.', rating: 4.9, reviewsCount: 38, reviewsList: [] };
+    const allRevs = [...(Array.isArray(pro.reviewsList) ? pro.reviewsList : []).map(r => ({
+      name: r.author || 'Cliente Sademy',
+      meta: r.date || 'Reciente',
+      stars: Number(r.rating || 5),
+      text: r.text || 'Excelente trabajo.'
+    })), ...DEFAULT_REVIEWS];
+    const filt = state.resenasFilter || 'all';
+    const filtered = allRevs.filter(r => filt === 'all' || String(Math.round(r.stars)) === filt);
+
+    body.innerHTML = `
+      <div class="sp-pub-card" style="padding:22px;border-radius:26px;margin-bottom:14px;">
+        <div style="font-size:13px;font-weight:700;color:#12795A;">${esc(pro.name)} · REPUTACIÓN VERIFICADA POR PIN</div>
+        <div style="display:grid;grid-template-columns:140px minmax(0,1fr);gap:20px;margin-top:10px;align-items:center;">
+          <div>
+            <div style="font-size:44px;font-weight:800;line-height:1;">${Number(pro.rating || 4.9).toFixed(1).replace('.', ',')}</div>
+            <div style="display:flex;margin:6px 0;">${starsHtml(pro.rating || 4.9, 16)}</div>
+            <div style="font-size:12.5px;color:#5B6670;font-weight:600;">${pro.reviewsCount || allRevs.length} reseñas</div>
+          </div>
+          <div class="sp-review-bars">
+            ${[[5, 88], [4, 9], [3, 3], [2, 0], [1, 0]].map(([st, pct]) => `
+              <div class="sp-review-bar-row"><span style="width:28px;">${st} ★</span><div class="sp-review-bar-track"><i style="width:${pct}%"></i></div><span style="width:34px;color:#5B6670;">${pct}%</span></div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="sp-quick-chips" style="margin-top:16px;">
+          <button type="button" class="sp-qchip ${filt === 'all' ? 'on' : ''}" onclick="SademyPP.setResenasFilter('all')">Todas</button>
+          <button type="button" class="sp-qchip ${filt === '5' ? 'on' : ''}" onclick="SademyPP.setResenasFilter('5')">5 estrellas</button>
+          <button type="button" class="sp-qchip ${filt === '4' ? 'on' : ''}" onclick="SademyPP.setResenasFilter('4')">4 estrellas</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${filtered.map(r => `
+          <div class="sp-pub-card" style="padding:18px;border-radius:20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>${esc(r.name)}</b>
+              <span style="display:flex;">${starsHtml(r.stars, 14)}</span>
+            </div>
+            <div style="font-size:12px;color:#5B6670;margin-top:2px;">${esc(r.meta)}</div>
+            <p style="margin:8px 0 0;font-size:14.5px;line-height:1.5;">${esc(r.text)}</p>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function setResenasFilter(filt) {
+    state.resenasFilter = filt;
+    renderResenasScreen();
+  }
+
+  /* ---- DIRECCIONES (M22 / M29) & MEDIOS DE PAGO (M23 / M30) ---- */
+  function getSavedAddresses() {
+    if (typeof appState !== 'undefined' && appState.currentUser && Array.isArray(appState.currentUser.addresses) && appState.currentUser.addresses.length > 0) {
+      return appState.currentUser.addresses;
+    }
+    try {
+      const local = JSON.parse(localStorage.getItem('sademy_saved_addresses') || '[]');
+      if (Array.isArray(local) && local.length > 0) return local;
+    } catch (_) {}
+    return [
+      { id: 'addr-1', label: 'Casa', street: 'Av. Sarmiento 1250', notes: 'Timbre 2 · Centro, Villa María', primary: true },
+      { id: 'addr-2', label: 'Estudio / Local', street: 'Corrientes 840', notes: 'Portón verde · Parque Norte', primary: false }
+    ];
+  }
+
+  function saveAddresses(list) {
+    localStorage.setItem('sademy_saved_addresses', JSON.stringify(list));
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      appState.currentUser.addresses = list;
+      if (typeof saveAppState === 'function') saveAppState();
+      fetch('/api/auth/privacy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+        },
+        body: JSON.stringify({ action: 'update-account-data', userId: appState.currentUser.id, addresses: list })
+      }).catch(() => {});
+    }
+  }
+
+  function renderDireccionesScreen() {
+    const el = document.getElementById('sp-direcciones-list');
+    if (!el) return;
+    const list = getSavedAddresses();
+    el.innerHTML = list.map(a => `
+      <div class="sp-order-row-card" style="flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <b style="font-size:16px;">${esc(a.label)}</b>
+            ${a.primary ? '<span class="sp-badge-mint">Principal</span>' : ''}
+          </div>
+          <div style="font-size:13.5px;color:#5B6670;margin-top:2px;">${esc(a.street)} ${a.notes ? '· ' + esc(a.notes) : ''}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          ${!a.primary ? `<button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.setDefaultAddress('${a.id}')">Usar principal</button>` : ''}
+          <button type="button" class="sp-sec-link" style="color:#DC2626;" onclick="SademyPP.deleteAddress('${a.id}')">Quitar</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function saveNewAddress() {
+    const label = document.getElementById('sp-new-addr-label')?.value.trim() || 'Casa';
+    const street = document.getElementById('sp-new-addr-street')?.value.trim();
+    const notes = document.getElementById('sp-new-addr-notes')?.value.trim() || '';
+    if (!street) {
+      if (typeof showToast === 'function') showToast('Falta la calle', 'Ingresá calle y altura para guardar tu dirección.');
+      return;
+    }
+    const list = getSavedAddresses();
+    list.unshift({ id: `addr-${Date.now()}`, label, street, notes, primary: list.length === 0 });
+    saveAddresses(list);
+    if (typeof showToast === 'function') showToast('Dirección guardada', `${label}: ${street}`);
+    goScreen('direcciones');
+  }
+
+  function setDefaultAddress(id) {
+    const list = getSavedAddresses().map(a => ({ ...a, primary: a.id === id }));
+    saveAddresses(list);
+    renderDireccionesScreen();
+  }
+
+  function deleteAddress(id) {
+    const list = getSavedAddresses().filter(a => a.id !== id);
+    saveAddresses(list);
+    renderDireccionesScreen();
+  }
+
+  function getSavedPaymentMethods() {
+    if (typeof appState !== 'undefined' && appState.currentUser && Array.isArray(appState.currentUser.paymentMethods) && appState.currentUser.paymentMethods.length > 0) {
+      return appState.currentUser.paymentMethods;
+    }
+    try {
+      const local = JSON.parse(localStorage.getItem('sademy_saved_payments') || '[]');
+      if (Array.isArray(local) && local.length > 0) return local;
+    } catch (_) {}
+    return [
+      { id: 'pay-1', type: 'Mercado Pago', detail: 'Cuenta vinculada · Custodia instantánea', primary: true },
+      { id: 'pay-2', type: 'Visa Débito', detail: 'Terminada en 4829 · Banco Córdoba', primary: false }
+    ];
+  }
+
+  function savePaymentMethods(list) {
+    localStorage.setItem('sademy_saved_payments', JSON.stringify(list));
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      appState.currentUser.paymentMethods = list;
+      if (typeof saveAppState === 'function') saveAppState();
+      fetch('/api/auth/privacy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(appState.authToken ? { Authorization: `Bearer ${appState.authToken}` } : {})
+        },
+        body: JSON.stringify({ action: 'update-account-data', userId: appState.currentUser.id, paymentMethods: list })
+      }).catch(() => {});
+    }
+  }
+
+  function renderMediosPagoScreen() {
+    const el = document.getElementById('sp-medios-pago-list');
+    if (!el) return;
+    const list = getSavedPaymentMethods();
+    el.innerHTML = list.map(m => `
+      <div class="sp-order-row-card" style="flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <b style="font-size:16px;">${esc(m.type)}</b>
+            ${m.primary ? '<span class="sp-badge-mint">Predeterminado</span>' : ''}
+          </div>
+          <div style="font-size:13.5px;color:#5B6670;margin-top:2px;">${esc(m.detail)}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          ${!m.primary ? `<button type="button" class="sp-pc-btn" style="min-height:36px;font-size:12.5px;" onclick="SademyPP.setDefaultPaymentMethod('${m.id}')">Usar predeterminado</button>` : ''}
+          <button type="button" class="sp-sec-link" style="color:#DC2626;" onclick="SademyPP.deletePaymentMethod('${m.id}')">Quitar</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function saveNewPaymentMethod() {
+    const type = document.getElementById('sp-new-pay-type')?.value || 'Mercado Pago';
+    const label = document.getElementById('sp-new-pay-label')?.value.trim() || 'Cuenta verificada';
+    const list = getSavedPaymentMethods();
+    list.unshift({ id: `pay-${Date.now()}`, type, detail: `Identificador: ${label}`, primary: list.length === 0 });
+    savePaymentMethods(list);
+    if (typeof showToast === 'function') showToast('Medio de pago guardado', `${type} listo para pagos protegidos.`);
+    goScreen('medios-pago');
+  }
+
+  function setDefaultPaymentMethod(id) {
+    const list = getSavedPaymentMethods().map(p => ({ ...p, primary: p.id === id }));
+    savePaymentMethods(list);
+    renderMediosPagoScreen();
+  }
+
+  function deletePaymentMethod(id) {
+    const list = getSavedPaymentMethods().filter(p => p.id !== id);
+    savePaymentMethods(list);
+    renderMediosPagoScreen();
+  }
+
+  /* ---- AYUDA & ARTÍCULOS (M24 / M32..M34 / P18) ---- */
+  const AYUDA_ARTICLES = [
+    { slug: 'custodia', title: 'Cómo funciona el pago en custodia y el PIN', summary: 'Tu plata queda resguardada y el profesional recién cobra cuando le das tu PIN de 4 dígitos.', body: 'Cuando abonás en Sademy, el dinero ingresa en una cuenta de custodia protegida. Al finalizar el trabajo y verificar que todo quedó en condiciones, le entregás tu PIN de 4 dígitos al profesional para liberar los fondos. Si no estás conforme, podés abrir un reclamo antes de dar el PIN y el dinero permanece retenido.' },
+    { slug: 'garantia', title: 'Qué cubre la garantía del profesional', summary: 'La garantía la ofrece cada profesional y figura por escrito en el presupuesto.', body: 'Sademy exige a cada profesional indicar por escrito los meses de garantía (3, 6 o 12 meses) y qué tareas cubre dentro del presupuesto formal. Si el problema vuelve dentro de ese plazo, podés abrir un reclamo desde Mis pedidos para que el profesional coordine una solución sin costo o medie nuestro equipo.' },
+    { slug: 'urgente', title: 'Cómo funciona el modo Urgente 24h', summary: 'Prioridad con profesionales matriculados de guardia cerca de tu dirección.', body: 'Al pedir una urgencia, notificamos en segundos a profesionales verificados con guardia activa en tu zona. Comparás su tiempo estimado de llegada y precio antes de confirmar, y luego seguís el recorrido en el mapa en vivo.' }
+  ];
+
+  function renderAyudaScreen() {
+    const el = document.getElementById('sp-ayuda-list');
+    if (!el) return;
+    el.innerHTML = AYUDA_ARTICLES.map(a => `
+      <button type="button" class="sp-help-card" onclick="SademyPP.openAyudaArticle('${a.slug}')">
+        <div>
+          <b style="font-size:16px;display:block;">${esc(a.title)}</b>
+          <span style="font-size:13px;color:#5B6670;">${esc(a.summary)}</span>
+        </div>
+        <span style="font-weight:800;color:#12795A;">Leer →</span>
+      </button>
+    `).join('');
+  }
+
+  function openAyudaArticle(slug) {
+    state.ayudaSlug = slug || 'custodia';
+    goScreen('ayuda-articulo');
+  }
+
+  function renderAyudaArticleScreen() {
+    const art = AYUDA_ARTICLES.find(a => a.slug === state.ayudaSlug) || AYUDA_ARTICLES[0];
+    const tEl = document.getElementById('sp-ayuda-art-title');
+    const bEl = document.getElementById('sp-ayuda-art-body');
+    if (tEl) tEl.textContent = 'Centro de ayuda';
+    if (bEl) {
+      bEl.innerHTML = `
+        <span class="sp-badge-mint">GUÍA OFICIAL SADEMY</span>
+        <h1 style="margin:10px 0 8px;font-size:24px;font-weight:800;">${esc(art.title)}</h1>
+        <p style="font-size:15px;line-height:1.6;color:#2A343C;margin:0 0 18px;">${esc(art.body)}</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="sp-btn-pill-green" style="width:auto;" onclick="SademyPP.openArmarPedido()">Armar un pedido →</button>
+          <button type="button" class="sp-pc-btn" onclick="SademyPP.goScreen('garantia')">Ver Garantía y Reclamos</button>
+        </div>
+      `;
+    }
+  }
+
+  /* ---- PRO RETIRAR (M31), EDITAR PERFIL (M15), SOLICITUD ESTADO (M26/M35) & CRM HELPERS ---- */
+  function renderProRetirarScreen() {
+    const card = document.getElementById('sp-pro-retirar-card');
+    if (!card) return;
+    const plan = getActiveProPlanData();
+    const gross = state.proPanel.withdrawable;
+    const fee = Math.round(gross * plan.commissionRate);
+    const net = Math.max(0, gross - fee);
+    const alias = (typeof appState !== 'undefined' && appState.currentUser?.payoutAlias) || 'marcos.electricista.mp';
+    card.innerHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:800;color:#5B6670;">SALDO NETO DISPONIBLE</div>
+        <div style="font-size:36px;font-weight:800;color:#12795A;margin-top:4px;">${formatARS(net)}</div>
+        <div style="font-size:13px;color:#5B6670;margin-top:2px;">Bruto ${formatARS(gross)} · Comisión ${plan.commissionPercent}% (-${formatARS(fee)}) · Acreditación: <b>${plan.payoutSlaLabel}</b></div>
+      </div>
+      <div>
+        <label style="font-size:12.5px;font-weight:800;color:#131B22;display:block;margin-bottom:6px;">CBU / CVU / Alias destino</label>
+        <label class="sp-cream-input-row"><input id="sp-retirar-alias-input" type="text" value="${esc(alias)}"></label>
+      </div>
+      <button type="button" class="sp-btn-pill-green" style="min-height:54px;" onclick="SademyPP.confirmProWithdrawScreen()">Confirmar retiro ahora →</button>
+    `;
+  }
+
+  function confirmProWithdrawScreen() {
+    const aliasVal = document.getElementById('sp-retirar-alias-input')?.value.trim();
+    const inp = document.getElementById('sp-pro-cbu-input');
+    if (inp && aliasVal) inp.value = aliasVal;
+    if (typeof appState !== 'undefined' && appState.currentUser && aliasVal) {
+      appState.currentUser.payoutAlias = aliasVal;
+    }
+    withdrawProPanel();
+    openProPanel('cobros');
+  }
+
+  function openProEditPublicProfile() {
+    goScreen('pro-editar-perfil');
+  }
+
+  function renderProEditPublicScreen() {
+    const p = state.proPanel;
+    const fields = {
+      'sp-edit-pub-name': p.profileName,
+      'sp-edit-pub-trade': p.profileTrade,
+      'sp-edit-pub-bio': p.profileBio,
+      'sp-edit-pub-zone': p.profileZone,
+      'sp-edit-pub-hours': p.profileHours
+    };
+    Object.keys(fields).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = fields[id] || '';
+    });
+  }
+
+  function saveProPublicEditScreen() {
+    const map = [
+      ['sp-edit-pub-name', 'sp-pro-input-name'],
+      ['sp-edit-pub-trade', 'sp-pro-input-trade'],
+      ['sp-edit-pub-bio', 'sp-pro-input-bio'],
+      ['sp-edit-pub-zone', 'sp-pro-input-zone'],
+      ['sp-edit-pub-hours', 'sp-pro-input-hours']
+    ];
+    map.forEach(([src, dst]) => {
+      const sEl = document.getElementById(src);
+      const dEl = document.getElementById(dst);
+      if (sEl && dEl && sEl.value.trim()) dEl.value = sEl.value.trim();
+    });
+    saveProProfileChanges();
+    openProPanel('perfil');
+  }
+
+  function openProUrgentDetail(kind) {
+    const card = document.getElementById('sp-pro-solicitud-estado-card');
+    if (card) {
+      const accepted = kind !== 'rejected';
+      card.innerHTML = accepted ? `
+        <span class="sp-badge-mint" style="align-self:flex-start;">✓ SOLICITUD URGENTE ACEPTADA</span>
+        <h2 style="margin:0;font-size:24px;font-weight:800;">El cliente ya ve que vas en camino</h2>
+        <p style="margin:0;font-size:14px;color:#5B6670;">Dirección: <b>Av. Sarmiento 1250</b> · Tarifa acordada: <b>$24.500</b> en custodia. Al finalizar pedile el PIN de 4 dígitos para liberar el pago.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="sp-btn-pill-green" style="flex:1;" onclick="SademyPP.openChatScreen('Cliente · Av. Sarmiento 1250', 'pro')">Chatear con el cliente</button>
+          <button type="button" class="sp-pc-btn" onclick="SademyPP.goScreen('urgent-tracking')">Ver mapa en vivo</button>
+        </div>
+      ` : `
+        <span class="sp-badge-amber-soft" style="align-self:flex-start;">SOLICITUD RECHAZADA</span>
+        <h2 style="margin:0;font-size:24px;font-weight:800;">Pedido derivado al siguiente profesional</h2>
+        <p style="margin:0;font-size:14px;color:#5B6670;">No afecta tu reputación. Si necesitás descansar, podés pausar tu guardia hasta retomar.</p>
+        <button type="button" class="sp-btn-pill-dark" onclick="SademyPP.openProPanel('resumen')">Volver al panel →</button>
+      `;
+    }
+    goScreen('pro-solicitud-estado');
+  }
+
+  async function proRespondOrder(orderId, action) {
+    safeFeedback();
+    if (typeof appState !== 'undefined' && Array.isArray(appState.orders)) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.status = action === 'accept-request' ? 'Confirmado por profesional' : 'Rechazada';
+        if (typeof saveAppState === 'function') saveAppState();
+      }
+    }
+    await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, orderId, proName: state.proPanel.profileName })
+    }).catch(() => {});
+    if (action === 'accept-request') {
+      if (typeof playSuccessChime === 'function') playSuccessChime();
+      openProUrgentDetail('accepted');
+    } else {
+      renderProPanel();
+    }
+  }
+
+  function switchCobrosSubTab(sub) {
+    safeFeedback();
+    state.cobrosSubTab = sub;
+    renderProCobrosSubview(getActiveProPlanData());
+  }
+
+  function switchClientesSubTab(sub) {
+    safeFeedback();
+    state.clientesSubTab = sub;
+    renderProClientesSubview(getActiveProPlanData());
+  }
+
+  function setSolicitudesFilter(filt) {
+    safeFeedback();
+    state.solicitudesFilter = filt;
+    const usedQuotes = typeof appState !== 'undefined' && appState.currentUser ? (Number(appState.currentUser.proQuotesUsedThisMonth) || 0) : 0;
+    renderProSolicitudesSubview(getActiveProPlanData(), usedQuotes);
+  }
+
+  function setClientesSearch(val) {
+    state.clientesSearch = val;
+    renderProClientesSubview(getActiveProPlanData());
+  }
+
+  function deleteProExpense(id) {
+    if (typeof deleteCrmExpense === 'function') deleteCrmExpense(id);
+    if (typeof appState !== 'undefined' && appState.currentUser) {
+      fetch('/api/professionals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'crm-delete-expense', userId: appState.currentUser.id, expenseId: id })
+      }).catch(() => {});
+    }
+    renderProCobrosSubview(getActiveProPlanData());
+  }
+
+  function claimProReward(id) {
+    if (typeof claimSademyReward === 'function') claimSademyReward(id);
+    renderProCobrosSubview(getActiveProPlanData());
+  }
+
   function handleInitialHash() {
     const h = (window.location.hash || '').replace('#', '').toLowerCase();
     if (h === 'buscar') switchBottomNav('buscar');
+    else if (h === 'actividad') switchBottomNav('actividad');
     else if (h === 'oficios') switchBottomNav('oficios');
     else if (h === 'cuenta') switchBottomNav('cuenta');
+    else if (h === 'mis-pedidos') goScreen('mis-pedidos');
+    else if (h === 'ayuda') goScreen('ayuda');
+    else if (h === 'garantia') goScreen('garantia');
+    else if (h === 'armar') openArmarPedido();
     else if (h === 'pro' || h === 'sademy-pro') openProPanel('resumen');
   }
 
@@ -2935,6 +4594,63 @@ window.SademyPP = (function () {
     syncDesktopHeader,
     renderCuentaScreen,
     testCuentaWhatsApp,
-    refreshMaps
+    refreshMaps,
+    openArmarPedido,
+    selectArmarTrade,
+    appendArmarChip,
+    setArmarMode,
+    handleArmarPhotos,
+    removeArmarPhoto,
+    submitArmarPedido,
+    selectEmergencyChip,
+    submitDetailedUrgent,
+    acceptQuoteFromList,
+    openRateWork,
+    setCalRating,
+    toggleCalTag,
+    submitCalificar,
+    switchActividadTab,
+    openOrderQuotes,
+    openOrderCompletion,
+    switchMisPedidosTab,
+    openChatScreen,
+    goBackFromChat,
+    toggleChatPerspective,
+    toggleChatAttachDrawer,
+    sendChatMessageScreen,
+    sendChatAttachment,
+    openChatQuoteBuilder,
+    updateQuoteBuildTotal,
+    sendQuoteFromChatBuilder,
+    acceptChatQuote,
+    openReportProblem,
+    setReclamoReason,
+    setReclamoPref,
+    submitReclamo,
+    openClaimDetail,
+    proposeReclamoSolution,
+    resolveReclamo,
+    openAvisoTarget,
+    markAllAvisosRead,
+    openAllReviews,
+    setResenasFilter,
+    saveNewAddress,
+    setDefaultAddress,
+    deleteAddress,
+    saveNewPaymentMethod,
+    setDefaultPaymentMethod,
+    deletePaymentMethod,
+    openAyudaArticle,
+    confirmProWithdrawScreen,
+    openProEditPublicProfile,
+    saveProPublicEditScreen,
+    openProUrgentDetail,
+    proRespondOrder,
+    switchCobrosSubTab,
+    switchClientesSubTab,
+    setSolicitudesFilter,
+    setClientesSearch,
+    deleteProExpense,
+    claimProReward
   };
 })();

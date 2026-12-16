@@ -297,18 +297,23 @@
           <span class="sp-pc-wordmark">sademy</span>
         </a>
 
-        <!-- Navegación principal PC (visible en Inicio, Urgente, Agendar, Buscar, Oficios, Cuenta, Perfil) -->
+        <!-- Navegación principal PC (visible en Inicio, Oficios, Profesionales, Actividad, Cómo funciona) -->
         <nav id="sp-pc-nav-links" class="sp-pc-links" aria-label="Principal">
           <button type="button" class="active" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')">Inicio</button>
           <button type="button" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">Oficios</button>
           <button type="button" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')">Profesionales</button>
+          <button type="button" data-tab="actividad" onclick="SademyPP.switchBottomNav('actividad')">Actividad</button>
           <button type="button" data-tab="como" onclick="SademyPP.goHowItWorks()">Cómo funciona</button>
         </nav>
 
         <!-- Acciones derechas por defecto (PC 1 / PC 2 / PC 3 / PC 8) -->
         <div id="sp-pc-head-default" class="sp-pc-header-actions">
           <span id="sp-pc-role-badge" style="display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:0.01em;"></span>
-          <button type="button" id="sp-pc-orders-btn" class="sp-pc-btn" style="display:none;" onclick="openMyOrdersModal('activos')">Mis pedidos</button>
+          <button type="button" id="sp-pc-avisos-btn" class="sp-circle-btn" onclick="SademyPP.goScreen('avisos')" aria-label="Avisos" title="Avisos y notificaciones" style="position:relative;width:40px;height:40px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+            <span id="sp-pc-avisos-dot" style="position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:4px;background:#F5A524;"></span>
+          </button>
+          <button type="button" id="sp-pc-orders-btn" class="sp-pc-btn" style="display:none;" onclick="SademyPP.goScreen('mis-pedidos')">Mis pedidos</button>
           <button type="button" id="sp-pc-pro-btn" class="sp-pc-btn" style="display:none;" onclick="SademyPP.openProPanel('resumen')">Panel Pro</button>
           <button type="button" id="sp-pc-admin-btn" class="sp-pc-btn" style="display:none;background:#131B22;color:#fff;" onclick="openAdminBackofficeModal('finanzas')">Backoffice HQ</button>
           <button type="button" id="sp-pc-login-btn" class="sp-pc-login-link" onclick="openAuthModal('login')">Iniciar sesión</button>
@@ -403,11 +408,11 @@
                     <div class="sp-search-inputs-grid">
                       <label class="sp-cream-input-row">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-                        <input type="text" id="sp-home-job-input" placeholder="Ej: instalar luz en cocina" onkeydown="if(event.key==='Enter') SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
+                        <input type="text" id="sp-home-job-input" placeholder="Ej: instalar luz en cocina" onkeydown="if(event.key==='Enter') SademyPP.openArmarPedido()">
                       </label>
 
                       <!-- Móvil: botón Elegí día y horario / Opcional -->
-                      <button type="button" class="sp-cream-input-row sp-mobile-flex" onclick="SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
+                      <button type="button" class="sp-cream-input-row sp-mobile-flex" onclick="SademyPP.openArmarPedido()">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12795A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>
                         <span>Elegí día y horario</span>
                         <span class="sp-optional-tag">Opcional</span>
@@ -416,14 +421,18 @@
                       <!-- PC: input Día y horario (opcional) -->
                       <label class="sp-cream-input-row sp-desktop-flex">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12795A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>
-                        <input type="text" id="sp-home-schedule-hint" placeholder="Día y horario (opcional)" readonly onclick="SademyPP.startScheduleFromHome('Electricidad', 'electricidad')" style="cursor: pointer;">
+                        <input type="text" id="sp-home-schedule-hint" placeholder="Día y horario (opcional)" readonly onclick="SademyPP.openArmarPedido()" style="cursor: pointer;">
                       </label>
                     </div>
 
-                    <button type="button" class="sp-btn-pill-green" style="margin-top: 14px;" onclick="SademyPP.startScheduleFromHome('Electricidad', 'electricidad')">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-                      <span>Buscar profesionales</span>
+                    <button type="button" class="sp-btn-pill-green" style="margin-top: 14px;" onclick="SademyPP.openArmarPedido()">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                      <span>Armar pedido</span>
                     </button>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12.5px;font-weight:700;color:#5B6670;">
+                      <span>Recibí presupuestos con garantía escrita</span>
+                      <button type="button" class="sp-sec-link" style="font-size:12.5px;" onclick="SademyPP.switchBottomNav('buscar')">Ver directorio →</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -473,11 +482,11 @@
                 <div style="font-size:13px;color:#5B6670;font-weight:600;margin-top:2px;">Tu pago queda protegido hasta que estés conforme.</div>
               </div>
             </div>
-            <div class="sp-pc-trust-card">
-              <div class="sp-pc-trust-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0C5E45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div>
+            <div class="sp-pc-trust-card" style="cursor:pointer;" onclick="SademyPP.goScreen('garantia')">
+              <div class="sp-pc-trust-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0C5E45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg></div>
               <div>
-                <div style="font-weight:800;font-size:16px;">Garantía de 6 meses</div>
-                <div style="font-size:13px;color:#5B6670;font-weight:600;margin-top:2px;">En los trabajos pagados dentro de Sademy.</div>
+                <div style="font-weight:800;font-size:16px;">Garantía del profesional</div>
+                <div style="font-size:13px;color:#5B6670;font-weight:600;margin-top:2px;">Cada presupuesto indica plazo y qué cubre. Sademy resguarda el pago.</div>
               </div>
             </div>
           </section>
@@ -575,9 +584,9 @@
           </section>
 
           <!-- Confianza Móvil -->
-          <div class="sp-trust-mint sp-mobile-flex" style="margin-top: 14px;">
+          <div class="sp-trust-mint sp-mobile-flex" style="margin-top: 14px; cursor: pointer;" onclick="SademyPP.goScreen('garantia')">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0C5E45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
-            <div><b>Pago protegido en custodia</b> y garantía Sademy de 6 meses en cada trabajo.</div>
+            <div><b>Pago protegido en custodia</b> y garantía del profesional escrita en cada presupuesto.</div>
           </div>
 
           <div class="sp-mobile-legal-footer sp-mobile-flex">
@@ -585,7 +594,7 @@
             <div class="sp-mobile-legal-links">
               <a href="javascript:void(0)" onclick="openLegalModal('privacidad')">Privacidad</a>
               <a href="javascript:void(0)" onclick="openLegalModal('terminos')">Términos</a>
-              <a href="javascript:void(0)" onclick="openLegalModal('garantia')">Garantía</a>
+              <a href="javascript:void(0)" onclick="SademyPP.goScreen('garantia')">Garantía del profesional</a>
               <a href="javascript:void(0)" onclick="SademyPP.goHowItWorks()">Cómo funciona</a>
             </div>
           </div>
@@ -611,7 +620,8 @@
               <span style="display:flex;gap:20px;flex-wrap:wrap;">
                 <a href="javascript:void(0)" onclick="openLegalModal('terminos')">Términos y Condiciones</a>
                 <a href="javascript:void(0)" onclick="openLegalModal('privacidad')">Política de Privacidad</a>
-                <a href="javascript:void(0)" onclick="openLegalModal('garantia')">Garantía y Custodia</a>
+                <a href="javascript:void(0)" onclick="SademyPP.goScreen('garantia')">Garantía del profesional</a>
+                <a href="javascript:void(0)" onclick="SademyPP.goScreen('ayuda')">Ayuda</a>
                 <a href="javascript:void(0)" onclick="SademyPP.goHowItWorks()">Cómo funciona</a>
               </span>
             </div>
@@ -692,7 +702,7 @@
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="#131B22" stroke="#131B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>
                   <span>Pedir profesional ahora</span>
                 </button>
-                <div class="sp-caption-center">Pago protegido en custodia · Garantía Sademy</div>
+                <div class="sp-caption-center">Pago protegido en custodia · <button type="button" class="sp-sec-link" style="font-size:12px;" onclick="SademyPP.goScreen('garantia')">Garantía del profesional</button> · <button type="button" class="sp-sec-link" style="font-size:12px;" onclick="SademyPP.goScreen('pedido-urgente')">Adjuntar fotos →</button></div>
               </div>
             </div>
           </div>
@@ -738,9 +748,9 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
           <span>Buscar</span>
         </button>
-        <button type="button" class="sp-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
-          <span>Oficios</span>
+        <button type="button" class="sp-nav-item" data-tab="actividad" onclick="SademyPP.switchBottomNav('actividad')">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg>
+          <span>Actividad</span>
         </button>
         <button type="button" class="sp-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg>
@@ -1045,8 +1055,11 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
               <span>Liberar pago y publicar reseña</span>
             </button>
-            <button type="button" class="sp-sec-link" style="text-align:center;font-size:12.5px;color:#8A5A00;" onclick="SademyPP.openOrderDispute()">¿Hubo un inconveniente? Retener fondos y abrir mediación</button>
-            <div style="text-align:center;font-size:12px;font-weight:600;color:#5B6670;">Garantía Sademy de 6 meses activa · Factura electrónica incluida</div>
+            <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">
+              <button type="button" class="sp-sec-link" style="font-size:12.5px;color:#12795A;" onclick="SademyPP.openRateWork()">Calificar en detalle ★</button>
+              <button type="button" class="sp-sec-link" style="font-size:12.5px;color:#8A5A00;" onclick="SademyPP.openReportProblem()">¿Hubo un problema? Abrir reclamo</button>
+            </div>
+            <div style="text-align:center;font-size:12px;font-weight:600;color:#5B6670;">Garantía del profesional activa · Factura electrónica incluida</div>
           </div>
         </div>
       </div>
@@ -1138,7 +1151,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0C5E45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                  <div style="font-size:13px;font-weight:700;color:#0C5E45;">Garantía Sademy de 6 meses</div>
+                  <button type="button" class="sp-sec-link" style="font-size:13px;font-weight:700;color:#0C5E45;text-align:left;" onclick="SademyPP.goScreen('garantia')">Garantía del profesional escrita ›</button>
                 </div>
               </div>
             </div>
@@ -1159,7 +1172,7 @@
               <div class="sp-pub-card" style="padding:20px;border-radius:24px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                   <h2 style="margin:0;font-size:20px;font-weight:800;">Reseñas</h2>
-                  <span id="sp-pub-reviews-all" style="font-size:13px;font-weight:700;color:#12795A;">Ver las 31</span>
+                  <button type="button" id="sp-pub-reviews-all" class="sp-sec-link" style="font-size:13px;font-weight:700;color:#12795A;" onclick="SademyPP.openAllReviews()">Ver las 31 →</button>
                 </div>
 
                 <div style="display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;margin-top:16px;align-items:center;">
@@ -1210,7 +1223,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:12px;">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0C5E45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                  <div style="font-size:14px;font-weight:700;color:#0C5E45;line-height:1.35;">Pago protegido en custodia y garantía Sademy de 6 meses</div>
+                  <button type="button" class="sp-sec-link" style="font-size:14px;font-weight:700;color:#0C5E45;text-align:left;line-height:1.35;" onclick="SademyPP.goScreen('garantia')">Pago protegido en custodia y garantía del profesional</button>
                 </div>
               </div>
 
@@ -1275,7 +1288,7 @@
           </button>
           <button type="button" class="sp-pro-nav-item" data-pro-tab="clientes" onclick="SademyPP.switchProTab('clientes')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.5-1.5-4.5-4-5.3"></path></svg>
-            <span>Clientes y Cuadrilla</span>
+            <span>Mis clientes</span>
           </button>
           <button type="button" class="sp-pro-nav-item" data-pro-tab="suscripcion" onclick="SademyPP.switchProTab('suscripcion')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
@@ -1302,7 +1315,7 @@
               <span class="sp-wordmark">sademy</span>
               <span id="sp-pro-mob-plan-pill" class="sp-badge-gold">PRO</span>
             </div>
-            <button type="button" class="sp-circle-btn" onclick="if(typeof showToast==='function') showToast('Avisos Pro', 'Tenés 1 pedido urgente cercano y 3 solicitudes programadas.')" aria-label="Avisos">
+            <button type="button" class="sp-circle-btn" onclick="SademyPP.goScreen('avisos')" aria-label="Avisos">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"></path><path d="M10 21h4"></path></svg>
             </button>
           </header>
@@ -1313,7 +1326,7 @@
             <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="solicitudes" onclick="SademyPP.switchProTab('solicitudes')">Solicitudes</button>
             <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="agenda" onclick="SademyPP.switchProTab('agenda')">Agenda</button>
             <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="cobros" onclick="SademyPP.switchProTab('cobros')">Cobros</button>
-            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="clientes" onclick="SademyPP.switchProTab('clientes')">Cuadrilla & B2B</button>
+            <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="clientes" onclick="SademyPP.switchProTab('clientes')">Mis clientes</button>
             <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="suscripcion" onclick="SademyPP.switchProTab('suscripcion')">Suscripción</button>
             <button type="button" class="sp-pro-mob-tab-pill" data-pro-tab="perfil" onclick="SademyPP.switchProTab('perfil')">Mi perfil</button>
           </div>
@@ -1362,19 +1375,23 @@
                 <div style="font-weight:800;font-size:18px;color:#0C5E45;">Aceptaste el pedido urgente</div>
                 <div style="font-size:14px;font-weight:600;color:#0C5E45;margin-top:2px;">El cliente ya ve tu recorrido en el mapa. Al terminar, pedile el PIN para cobrar.</div>
               </div>
-              <button type="button" class="sp-pc-btn verde" onclick="SademyPP.goScreen('urgent-tracking')">Ver lo que ve el cliente →</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="sp-pc-btn" onclick="SademyPP.openProUrgentDetail('accepted')">Ver detalle</button>
+                <button type="button" class="sp-pc-btn verde" onclick="SademyPP.openChatScreen('Cliente · Av. Sarmiento 1250', 'pro')">Chatear</button>
+              </div>
             </div>
 
-            <div id="sp-pro-urg-rejected" style="display:none;background:#fff;border:1px dashed #B9B190;border-radius:28px;padding:18px 22px;font-size:14px;font-weight:600;color:#5B6670;">
-              Rechazaste el pedido. Se lo ofrecemos al siguiente profesional de guardia.
+            <div id="sp-pro-urg-rejected" style="display:none;background:#fff;border:1px dashed #B9B190;border-radius:28px;padding:18px 22px;font-size:14px;font-weight:600;color:#5B6670;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span>Rechazaste el pedido. Se lo ofrecemos al siguiente profesional de guardia.</span>
+              <button type="button" class="sp-sec-link" onclick="SademyPP.openProUrgentDetail('rejected')">Ver motivo / volver a guardia</button>
             </div>
 
             <!-- KPIs (PC 7) -->
             <div class="sp-pro-kpis">
-              <div class="sp-pro-kpi"><small>INGRESOS DEL MES</small><b>$386.500</b></div>
-              <div class="sp-pro-kpi"><small>EN CUSTODIA</small><b style="color:#12795A;">$26.300</b></div>
-              <div class="sp-pro-kpi"><small>TRABAJOS DEL MES</small><b>14</b></div>
-              <div class="sp-pro-kpi"><small>CALIFICACIÓN</small><b>4,9 ★</b></div>
+              <div class="sp-pro-kpi"><small>INGRESOS DEL MES</small><b id="sp-pro-kpi-income">$386.500</b></div>
+              <div class="sp-pro-kpi"><small>EN CUSTODIA</small><b id="sp-pro-kpi-escrow" style="color:#12795A;">$26.300</b></div>
+              <div class="sp-pro-kpi"><small>TRABAJOS DEL MES</small><b id="sp-pro-kpi-jobs">14</b></div>
+              <div class="sp-pro-kpi"><small>CALIFICACIÓN</small><b id="sp-pro-kpi-rating">4,9 ★</b></div>
             </div>
 
             <div class="sp-pro-two-cols">
@@ -1537,6 +1554,23 @@
                         <span class="sp-chip" style="background:#fff;">Luminarias LED</span>
                       </div>
                     </div>
+                    <div class="sp-pro-field">
+                      <label for="sp-pro-input-warranty-months">Mi garantía escrita</label>
+                      <div class="sp-pro-field-box">
+                        <select id="sp-pro-input-warranty-months" style="width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:#131B22;outline:none;">
+                          <option value="3">3 meses de garantía</option>
+                          <option value="6" selected>6 meses de garantía</option>
+                          <option value="12">12 meses de garantía</option>
+                          <option value="0">Según presupuesto puntual</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="sp-pro-field">
+                      <label for="sp-pro-input-warranty-terms">Qué cubre tu garantía</label>
+                      <div class="sp-pro-field-box">
+                        <input id="sp-pro-input-warranty-terms" type="text" value="Mano de obra e instalación eléctrica sin costo de visita por fallas del trabajo." placeholder="Ej: Mano de obra sobre reparaciones realizadas">
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1602,13 +1636,16 @@
 
                 <!-- Botones Móvil 9 -->
                 <div class="sp-mobile-flex" style="flex-direction:column;gap:10px;margin-top:4px;">
-                  <button type="button" class="sp-btn-pill-green" onclick="SademyPP.toggleMobProEdit()">
+                  <button type="button" class="sp-btn-pill-green" onclick="SademyPP.openProEditPublicProfile()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>
                     <span id="sp-mob-edit-profile-lbl">Editar perfil público</span>
                   </button>
                   <button type="button" class="sp-btn-pill-outline" style="min-height:50px;" onclick="SademyPP.openOwnPublicProProfile()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                     <span>Ver perfil público</span>
+                  </button>
+                  <button type="button" class="sp-btn-pill-outline" style="min-height:48px;" onclick="SademyPP.openChatScreen('Cliente · Carlos G.', 'pro')">
+                    <span>Abrir Chat Pro / Armar presupuesto</span>
                   </button>
                 </div>
               </div>
@@ -1723,17 +1760,17 @@
 
         <div class="sp-oficios-guarantee-strip">
           <div>
-            <strong style="display:block;font-size:16px;color:#fff;">Todos los trabajos incluyen Custodia Escrow y Garantía Sademy</strong>
+            <strong style="display:block;font-size:16px;color:#fff;">Todos los trabajos incluyen Custodia Escrow y Garantía del profesional</strong>
             <span style="display:block;font-size:13px;color:#C9D1D6;margin-top:4px;">Tu pago se resguarda hasta que ingreses tu PIN de conformidad de 4 dígitos al finalizar.</span>
           </div>
-          <button type="button" class="sp-btn-pill-green" style="width:auto;min-height:48px;font-size:14px;" onclick="SademyPP.switchBottomNav('buscar')">Explorar profesionales →</button>
+          <button type="button" class="sp-btn-pill-green" style="width:auto;min-height:48px;font-size:14px;" onclick="SademyPP.openArmarPedido()">+ Armar pedido →</button>
         </div>
       </div>
 
       <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
         <button type="button" class="sp-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"></path></svg><span>Inicio</span></button>
         <button type="button" class="sp-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>Buscar</span></button>
-        <button type="button" class="sp-nav-item active" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span>Oficios</span></button>
+        <button type="button" class="sp-nav-item" data-tab="actividad" onclick="SademyPP.switchBottomNav('actividad')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg><span>Actividad</span></button>
         <button type="button" class="sp-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg><span>Cuenta</span></button>
       </nav>
     </section>
@@ -1785,9 +1822,16 @@
             </label>
             <div style="display:flex;flex-direction:column;gap:10px;">
               <button type="button" class="sp-btn-pill-green" style="min-height:44px;font-size:14px;" onclick="localStorage.setItem('sademy_user_wa_phone', (document.getElementById('sp-cuenta-wa-phone')?.value || '').trim()); if(typeof showToast==='function') showToast('WhatsApp guardado', 'Recibirás avisos operativos de tus pedidos en ese número.');">Guardar número para avisos</button>
-              <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openMyOrdersModal('activos')"><span>Mis Pedidos y Comprobantes</span><span>→</span></button>
-              <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openLegalModal('garantia')"><span>Garantía de 6 meses y Custodia PIN</span><span>→</span></button>
-              <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 18px;" onclick="openLegalModal('privacidad')"><span>Política de Privacidad y Términos</span><span>→</span></button>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:4px;">
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('mis-pedidos')"><span>Mis pedidos</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('avisos')"><span>Avisos</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('direcciones')"><span>Mis direcciones</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('medios-pago')"><span>Medios de pago</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('chat')"><span>Mensajes y Chat</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('garantia')"><span>Garantía del profesional</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="SademyPP.goScreen('ayuda')"><span>Ayuda y FAQ</span><span>→</span></button>
+                <button type="button" class="sp-btn-pill-outline" style="justify-content:space-between;padding:0 14px;min-height:44px;font-size:13.5px;" onclick="openLegalModal('privacidad')"><span>Privacidad y Términos</span><span>→</span></button>
+              </div>
             </div>
           </div>
 
@@ -1855,9 +1899,494 @@
       <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
         <button type="button" class="sp-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"></path></svg><span>Inicio</span></button>
         <button type="button" class="sp-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>Buscar</span></button>
-        <button type="button" class="sp-nav-item" data-tab="oficios" onclick="SademyPP.switchBottomNav('oficios')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span>Oficios</span></button>
+        <button type="button" class="sp-nav-item" data-tab="actividad" onclick="SademyPP.switchBottomNav('actividad')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg><span>Actividad</span></button>
         <button type="button" class="sp-nav-item active" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg><span>Cuenta</span></button>
       </nav>
+    </section>
+
+    <!-- ===================================================================
+         PANTALLAS ADICIONALES SADEMY 67-SCREEN PARITY (CLIENTE Y PRO)
+         =================================================================== -->
+
+    <!-- M36 / P23: ARMAR PEDIDO -->
+    <section id="sp-screen-armar-pedido" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="padding-bottom: 96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('home')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Armar pedido</h1>
+        </div>
+        <div class="sp-desk-breadcrumb"><button type="button" onclick="SademyPP.goScreen('home')">Inicio</button> › <span>Armar pedido</span></div>
+        <div class="sp-desktop-only" style="margin-bottom:18px;">
+          <h1 class="sp-hero-h1" style="font-size:32px;">Contanos qué necesitás</h1>
+          <p style="margin:4px 0 0;font-size:15px;color:#5B6670;font-weight:500;">Recibí presupuestos claros de profesionales matriculados y elegí con tranquilidad.</p>
+        </div>
+
+        <div class="sp-two-col-flow">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="sp-pub-card" style="padding:18px;border-radius:22px;">
+              <div style="font-weight:800;font-size:16px;margin-bottom:10px;">1. ¿Qué oficio necesitás?</div>
+              <div id="sp-armar-trade-grid" class="sp-trade-selector-grid"></div>
+            </div>
+
+            <div class="sp-pub-card" style="padding:18px;border-radius:22px;display:flex;flex-direction:column;gap:12px;">
+              <div style="font-weight:800;font-size:16px;">2. ¿Qué hay que hacer?</div>
+              <div id="sp-armar-quick-chips" class="sp-quick-chips"></div>
+              <textarea id="sp-armar-desc-input" class="sp-review-textarea" rows="3" placeholder="Ej: Quiero cambiar 2 tomacorrientes del living y revisar la térmica que salta cuando prendo el horno." style="margin-top:0;"></textarea>
+              <div>
+                <div style="font-size:13px;font-weight:800;color:#5B6670;margin-bottom:8px;">Fotos o videos (opcional, ayuda a cotizar exacto)</div>
+                <input type="file" id="sp-armar-photo-file" accept="image/*" multiple style="display:none;" onchange="SademyPP.handleArmarPhotos(this)">
+                <div id="sp-armar-photo-tiles" class="sp-upload-tiles"></div>
+              </div>
+            </div>
+
+            <div class="sp-pub-card" style="padding:18px;border-radius:22px;display:flex;flex-direction:column;gap:12px;">
+              <div style="font-weight:800;font-size:16px;">3. Cuándo y dónde</div>
+              <div class="sp-rd-grid">
+                <button type="button" id="sp-armar-mode-prog" class="sp-rd on" onclick="SademyPP.setArmarMode('programado')">
+                  <span class="sp-rd-dot"></span>
+                  <div><div style="font-weight:800;font-size:14.5px;">Programado</div><div style="font-size:12.5px;color:#5B6670;font-weight:600;">Elegís día y franja horaria</div></div>
+                </button>
+                <button type="button" id="sp-armar-mode-urg" class="sp-rd urgent" onclick="SademyPP.setArmarMode('urgente')">
+                  <span class="sp-rd-dot"></span>
+                  <div><div style="font-weight:800;font-size:14.5px;">⚡ Urgente hoy</div><div style="font-size:12.5px;color:#8A5A00;font-weight:600;">Avisamos a profesionales de guardia</div></div>
+                </button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+                <label class="sp-cream-input-row"><input id="sp-armar-when-input" type="text" value="Mañana por la tarde (14 a 18 hs)" placeholder="Ej: Mañana de 14 a 18 hs"></label>
+                <label class="sp-cream-input-row"><input id="sp-armar-addr-input" type="text" value="Av. Sarmiento 1250, Villa María" placeholder="Tu dirección"></label>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sp-sticky-side">
+            <div style="font-size:18px;font-weight:800;">Cómo sigue tu pedido</div>
+            <div class="sp-stepper">
+              <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk done">1</div><div class="sp-step-ln"></div></div><div class="sp-step-body"><b>Publicás en 1 minuto</b><div style="font-size:12.5px;color:#5B6670;">Lo ven profesionales verificados de tu zona.</div></div></div>
+              <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk done">2</div><div class="sp-step-ln"></div></div><div class="sp-step-body"><b>Recibís presupuestos claros</b><div style="font-size:12.5px;color:#5B6670;">Con precio estimado y garantía escrita de cada profesional.</div></div></div>
+              <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk">3</div></div><div class="sp-step-body" style="padding-bottom:4px;"><b>Pagás en custodia con PIN</b><div style="font-size:12.5px;color:#5B6670;">El profesional cobra recién cuando confirmás que quedó bien.</div></div></div>
+            </div>
+            <button type="button" class="sp-btn-pill-green" style="min-height:54px;" onclick="SademyPP.submitArmarPedido()">Publicar y recibir presupuestos →</button>
+            <div style="font-size:12px;color:#5B6670;font-weight:600;text-align:center;">Sin cargo por publicar · Comparás antes de pagar</div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- M37: PEDIDO URGENTE DETALLADO -->
+    <section id="sp-screen-pedido-urgente" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:760px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('home')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Pedido urgente</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:14px;">
+          <span class="sp-badge-amber-soft" style="align-self:flex-start;">⚡ ASISTENCIA INMEDIATA 24H</span>
+          <h1 style="margin:0;font-size:26px;font-weight:800;">Contale rápido qué pasó al profesional de guardia</h1>
+          <div class="sp-quick-chips">
+            <button type="button" class="sp-qchip on" onclick="SademyPP.selectEmergencyChip('Sin luz o chispas en el tablero', 'Electricidad', this)">⚡ Sin luz o chispas</button>
+            <button type="button" class="sp-qchip" onclick="SademyPP.selectEmergencyChip('Pérdida fuerte de agua en cañería', 'Plomería', this)">💧 Pérdida de agua</button>
+            <button type="button" class="sp-qchip" onclick="SademyPP.selectEmergencyChip('Olor a gas / pérdida en llave', 'Gasistas', this)">🔥 Olor a gas</button>
+            <button type="button" class="sp-qchip" onclick="SademyPP.selectEmergencyChip('Cerradura trabada / llave partida', 'Cerrajería', this)">🔑 Cerradura trabada</button>
+          </div>
+          <textarea id="sp-urg-detail-text" class="sp-review-textarea" rows="3" placeholder="Ej: Saltó la térmica general de la casa y hay olor a cable en el tablero del pasillo."></textarea>
+          <label class="sp-cream-input-row"><input id="sp-urg-detail-addr" type="text" value="Av. Sarmiento 1250, Villa María" placeholder="Dirección exacta y timbre/piso"></label>
+          <button type="button" class="sp-btn-pill-amber" style="min-height:56px;" onclick="SademyPP.submitDetailedUrgent()">Pedir profesional ahora →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M38 / P24: PRESUPUESTOS RECIBIDOS -->
+    <section id="sp-screen-presupuestos" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('mis-pedidos')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Presupuestos recibidos</h1>
+        </div>
+        <div class="sp-desk-breadcrumb"><button type="button" onclick="SademyPP.goScreen('home')">Inicio</button> › <button type="button" onclick="SademyPP.goScreen('mis-pedidos')">Mis pedidos</button> › <span>Presupuestos</span></div>
+        <div id="sp-presupuestos-header" style="margin-bottom:16px;"></div>
+        <div id="sp-presupuestos-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;"></div>
+      </div>
+    </section>
+
+    <!-- M39 / P25: CALIFICÁ EL TRABAJO -->
+    <section id="sp-screen-calificar" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:680px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('completed')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Calificá el trabajo</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:24px;border-radius:26px;text-align:center;display:flex;flex-direction:column;gap:14px;">
+          <div id="sp-cal-pro-chip" style="display:inline-flex;align-items:center;gap:10px;background:#FAF7EA;border-radius:999px;padding:8px 16px;margin:0 auto;font-weight:800;"></div>
+          <h1 style="margin:0;font-size:26px;font-weight:800;">¿Cómo te fue con este trabajo?</h1>
+          <div id="sp-cal-stars-row" class="sp-rate-stars"></div>
+          <div id="sp-cal-tags" class="sp-quick-chips" style="justify-content:center;"></div>
+          <textarea id="sp-cal-comment" class="sp-review-textarea" rows="3" placeholder="Contale a otros vecinos cómo trabajó, si fue puntual y prolijo..."></textarea>
+          <button type="button" class="sp-btn-pill-green" style="min-height:54px;" onclick="SademyPP.submitCalificar()">Publicar reseña y finalizar →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M40: ACTIVIDAD (PEDIDOS | MENSAJES | AVISOS) -->
+    <section id="sp-screen-actividad" class="sp-screen">
+      <header class="sp-mob-header">
+        <div class="sp-brand-lockup" onclick="SademyPP.switchBottomNav('inicio')">
+          <img src="assets/mascot-sademy.png" alt="Sademy" class="sp-mascot-header">
+          <span class="sp-wordmark">Actividad</span>
+        </div>
+        <button type="button" class="sp-pc-btn verde" style="min-height:36px;font-size:12.5px;padding:0 12px;" onclick="SademyPP.openArmarPedido()">+ Armar</button>
+      </header>
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="padding-bottom:96px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <div class="sp-eyebrow" style="color:#12795A;">SEGUIMIENTO EN TIEMPO REAL</div>
+            <h1 class="sp-hero-h1" style="margin-top:4px;font-size:28px;">Tu actividad</h1>
+          </div>
+          <div class="sp-seg-pills">
+            <button type="button" class="sp-seg-pill active" data-act-tab="pedidos" onclick="SademyPP.switchActividadTab('pedidos')">Pedidos</button>
+            <button type="button" class="sp-seg-pill" data-act-tab="mensajes" onclick="SademyPP.switchActividadTab('mensajes')">Mensajes</button>
+            <button type="button" class="sp-seg-pill" data-act-tab="avisos" onclick="SademyPP.switchActividadTab('avisos')">Avisos</button>
+          </div>
+        </div>
+        <div id="sp-actividad-content" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+      <nav class="sp-bottom-nav" aria-label="Navegación Sademy">
+        <button type="button" class="sp-nav-item" data-tab="inicio" onclick="SademyPP.switchBottomNav('inicio')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"></path></svg><span>Inicio</span></button>
+        <button type="button" class="sp-nav-item" data-tab="buscar" onclick="SademyPP.switchBottomNav('buscar')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>Buscar</span></button>
+        <button type="button" class="sp-nav-item active" data-tab="actividad" onclick="SademyPP.switchBottomNav('actividad')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg><span>Actividad</span></button>
+        <button type="button" class="sp-nav-item" data-tab="cuenta" onclick="SademyPP.switchBottomNav('cuenta')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"></path></svg><span>Cuenta</span></button>
+      </nav>
+    </section>
+
+    <!-- M21 / P16: MIS PEDIDOS -->
+    <section id="sp-screen-mis-pedidos" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('cuenta')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Mis pedidos</h1>
+        </div>
+        <div class="sp-desk-breadcrumb"><button type="button" onclick="SademyPP.goScreen('cuenta')">Mi cuenta</button> › <span>Mis pedidos</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+          <div class="sp-seg-pills">
+            <button type="button" class="sp-seg-pill active" data-orders-tab="activos" onclick="SademyPP.switchMisPedidosTab('activos')">Activos</button>
+            <button type="button" class="sp-seg-pill" data-orders-tab="terminados" onclick="SademyPP.switchMisPedidosTab('terminados')">Terminados</button>
+          </div>
+          <button type="button" class="sp-pc-btn verde" onclick="SademyPP.openArmarPedido()">+ Nuevo pedido</button>
+        </div>
+        <div id="sp-mis-pedidos-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </section>
+
+    <!-- M14 / M41 / P13: CHAT CON PROFESIONAL / PRO CHAT -->
+    <section id="sp-screen-chat" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goBackFromChat()" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title" id="sp-chat-mob-title">Chat Sademy</h1>
+          <button type="button" id="sp-chat-mob-mode-btn" class="sp-sec-link" style="font-size:12px;" onclick="SademyPP.toggleChatPerspective()">Vista Pro</button>
+        </div>
+        <div class="sp-desk-breadcrumb"><button type="button" onclick="SademyPP.goScreen('actividad')">Actividad</button> › <span>Chat y presupuestos</span></div>
+        <div class="sp-chat-shell">
+          <aside id="sp-chat-threads-list" class="sp-chat-sidebar"></aside>
+          <div class="sp-chat-main">
+            <div id="sp-chat-head" class="sp-chat-head"></div>
+            <div id="sp-chat-custody-bar" class="sp-chat-custody-bar"></div>
+            <div id="sp-chat-feed" class="sp-chat-feed sp-scroll-clean"></div>
+            <div id="sp-chat-attach-drawer" class="sp-chat-attach-drawer" style="display:none;">
+              <button type="button" class="sp-attach-tile" onclick="SademyPP.sendChatAttachment('foto')">📷<span>Foto</span></button>
+              <button type="button" class="sp-attach-tile" onclick="SademyPP.sendChatAttachment('camara')">🎥<span>Cámara</span></button>
+              <button type="button" class="sp-attach-tile" onclick="SademyPP.goScreen('armar-presupuesto')">📋<span>Presupuesto</span></button>
+              <button type="button" class="sp-attach-tile" onclick="SademyPP.sendChatAttachment('ubicacion')">📍<span>Ubicación</span></button>
+            </div>
+            <form class="sp-chat-composer" onsubmit="event.preventDefault(); SademyPP.sendChatMessageScreen();">
+              <button type="button" class="sp-circle-btn" style="width:40px;height:40px;flex:none;" onclick="SademyPP.toggleChatAttachDrawer()" aria-label="Adjuntar o armar presupuesto">+</button>
+              <input id="sp-chat-input" type="text" placeholder="Escribí tu mensaje acá...">
+              <button type="submit" class="sp-pc-btn verde" style="min-height:42px;padding:0 18px;">Enviar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- M42: ARMAR PRESUPUESTO INLINE EN CHAT -->
+    <section id="sp-screen-armar-presupuesto" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:680px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('chat')" aria-label="Volver al chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Armar presupuesto</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <div class="sp-eyebrow" style="color:#12795A;">PRESUPUESTO FORMAL · CUSTODIA Y GARANTÍA</div>
+            <h2 style="margin:4px 0 0;font-size:22px;font-weight:800;">Detallá mano de obra, materiales y tu garantía</h2>
+          </div>
+          <label class="sp-cream-input-row"><input id="sp-quote-build-desc" type="text" value="Cambio de 2 tomacorrientes y revisión térmica" placeholder="Qué incluye el trabajo"></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#5B6670;margin-bottom:4px;">Mano de obra ($)</div>
+              <label class="sp-cream-input-row"><input id="sp-quote-build-labor" type="number" value="18000" oninput="SademyPP.updateQuoteBuildTotal()"></label>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#5B6670;margin-bottom:4px;">Materiales ($)</div>
+              <label class="sp-cream-input-row"><input id="sp-quote-build-mat" type="number" value="4800" oninput="SademyPP.updateQuoteBuildTotal()"></label>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#5B6670;margin-bottom:4px;">Garantía escrita</div>
+              <label class="sp-cream-input-row">
+                <select id="sp-quote-build-warranty" style="width:100%;border:0;background:transparent;font:inherit;font-weight:700;outline:none;">
+                  <option value="3">3 meses</option>
+                  <option value="6" selected>6 meses</option>
+                  <option value="12">12 meses</option>
+                </select>
+              </label>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#5B6670;margin-bottom:4px;">Cuándo podés ir</div>
+              <label class="sp-cream-input-row"><input id="sp-quote-build-slot" type="text" value="Mañana 16:00 hs"></label>
+            </div>
+          </div>
+          <label class="sp-cream-input-row"><input id="sp-quote-build-wterms" type="text" value="Garantía escrita sobre mano de obra e instalación de piezas." placeholder="Qué cubre la garantía"></label>
+          <div style="background:#DDF3EA;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:800;color:#0C5E45;">Total del presupuesto</span>
+            <strong id="sp-quote-build-total" style="font-size:22px;color:#0C5E45;">$22.800</strong>
+          </div>
+          <button type="button" class="sp-btn-pill-green" style="min-height:54px;" onclick="SademyPP.sendQuoteFromChatBuilder()">Enviar presupuesto al chat →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M12 / P11: GARANTÍA DEL PROFESIONAL -->
+    <section id="sp-screen-garantia" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:860px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('cuenta')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Garantía del profesional</h1>
+        </div>
+        <div class="sp-desk-breadcrumb"><button type="button" onclick="SademyPP.goScreen('cuenta')">Mi cuenta</button> › <span>Garantía del profesional</span></div>
+        <div style="background:#131B22;color:#FFFFFF;border-radius:26px;padding:24px;margin-bottom:16px;">
+          <span class="sp-badge-mint">TRANSPARENCIA EN CADA PRESUPUESTO</span>
+          <h1 style="margin:8px 0 6px;font-size:28px;font-weight:800;color:#FFFFFF;">La garantía la da cada profesional y queda por escrito</h1>
+          <p style="margin:0;font-size:14.5px;color:#C9D1D6;line-height:1.55;">Sademy no ofrece garantías propias: cada profesional define el plazo (3, 6 o 12 meses) y qué cubre dentro de su presupuesto. Sademy resguarda tu dinero con PIN y media ante cualquier inconveniente.</p>
+        </div>
+        <div class="sp-two-col-flow">
+          <div class="sp-pub-card" style="padding:20px;border-radius:22px;">
+            <h2 style="margin:0 0 14px;font-size:18px;font-weight:800;">Cómo funciona si algo falla</h2>
+            <div class="sp-stepper">
+              <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk done">1</div><div class="sp-step-ln"></div></div><div class="sp-step-body"><b>Reportás desde tu pedido</b><div style="font-size:13px;color:#5B6670;">Subís fotos y elegís qué pasó. Si el PIN aún no se dio, el dinero sigue retenido.</div></div></div>
+              <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk done">2</div><div class="sp-step-ln"></div></div><div class="sp-step-body"><b>El profesional tiene 24 hs para responder</b><div style="font-size:13px;color:#5B6670;">Te propone volver a solucionarlo sin costo o acordar un reintegro parcial/total.</div></div></div>
+              <div class="sp-step-row"><div class="sp-step-rail"><div class="sp-step-mk done">3</div></div><div class="sp-step-body" style="padding-bottom:2px;"><b>Mediación Sademy si no hay acuerdo</b><div style="font-size:13px;color:#5B6670;">Nuestro equipo revisa fotos, chat y presupuesto escrito para resolverlo.</div></div></div>
+            </div>
+          </div>
+          <div class="sp-sticky-side">
+            <h3 style="margin:0;font-size:17px;font-weight:800;">Tus pedidos cubiertos</h3>
+            <div id="sp-garantia-active-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <button type="button" class="sp-btn-pill-amber" onclick="SademyPP.openReportProblem()">Reportar un problema →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- M10 / P10: REPORTAR UN PROBLEMA -->
+    <section id="sp-screen-reclamo-nuevo" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:740px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('mis-pedidos')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Reportar un problema</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:14px;">
+          <div id="sp-reclamo-order-banner" style="background:#FFF3D6;border:1px solid #F2D79A;border-radius:16px;padding:12px 14px;font-size:13.5px;font-weight:700;color:#7A4F00;"></div>
+          <div style="font-weight:800;font-size:15px;">¿Qué pasó con el trabajo?</div>
+          <div id="sp-reclamo-reasons" class="sp-rd-grid"></div>
+          <textarea id="sp-reclamo-detail" class="sp-review-textarea" rows="3" placeholder="Contanos brevemente qué notaste para pasarlo al profesional y a soporte..."></textarea>
+          <div style="font-weight:800;font-size:15px;">¿Cómo preferís resolverlo?</div>
+          <div class="sp-quick-chips">
+            <button type="button" class="sp-qchip on" data-pref="fix" onclick="SademyPP.setReclamoPref('fix', this)">Que vuelva a solucionarlo</button>
+            <button type="button" class="sp-qchip" data-pref="refund" onclick="SademyPP.setReclamoPref('refund', this)">Pedir reintegro</button>
+          </div>
+          <button type="button" class="sp-btn-pill-dark" style="min-height:54px;" onclick="SademyPP.submitReclamo()">Enviar reclamo y retener fondos →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M11 / P11: SEGUIMIENTO DEL RECLAMO -->
+    <section id="sp-screen-reclamo-detalle" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:740px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('mis-pedidos')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Seguimiento del reclamo</h1>
+        </div>
+        <div id="sp-reclamo-detalle-card" class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:14px;"></div>
+      </div>
+    </section>
+
+    <!-- M27: RECLAMO RESUELTO -->
+    <section id="sp-screen-reclamo-resuelto" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:600px;padding-bottom:96px;">
+        <div class="sp-pub-card" style="padding:28px;border-radius:26px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;">
+          <div style="width:68px;height:68px;border-radius:34px;background:#DDF3EA;color:#12795A;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;">✓</div>
+          <h1 style="margin:0;font-size:28px;font-weight:800;">¡Reclamo resuelto!</h1>
+          <p id="sp-reclamo-resuelto-sub" style="margin:0;font-size:14.5px;color:#5B6670;font-weight:600;">Confirmaste la solución. El historial quedó guardado en tu comprobante de garantía.</p>
+          <button type="button" class="sp-btn-pill-green" onclick="SademyPP.openRateWork()">Calificar al profesional</button>
+          <button type="button" class="sp-btn-pill-outline" onclick="SademyPP.goScreen('mis-pedidos')">Volver a Mis pedidos</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M16 / P14: AVISOS -->
+    <section id="sp-screen-avisos" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:780px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('cuenta')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Avisos</h1>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h1 class="sp-desktop-only" style="margin:0;font-size:28px;font-weight:800;">Avisos y novedades</h1>
+          <button type="button" class="sp-sec-link" onclick="SademyPP.markAllAvisosRead()">Marcar todo como leído ✓</button>
+        </div>
+        <div id="sp-avisos-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- M25 / P15: TODAS LAS RESEÑAS -->
+    <section id="sp-screen-resenas" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:860px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('pro-public')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Todas las reseñas</h1>
+        </div>
+        <div id="sp-resenas-screen-body"></div>
+      </div>
+    </section>
+
+    <!-- M22 / P17: MIS DIRECCIONES -->
+    <section id="sp-screen-direcciones" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:740px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('cuenta')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Mis direcciones</h1>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h1 class="sp-desktop-only" style="margin:0;font-size:28px;font-weight:800;">Mis direcciones</h1>
+          <button type="button" class="sp-pc-btn verde" onclick="SademyPP.goScreen('agregar-direccion')">+ Agregar dirección</button>
+        </div>
+        <div id="sp-direcciones-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- M29: AGREGAR DIRECCIÓN -->
+    <section id="sp-screen-agregar-direccion" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:580px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('direcciones')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Agregar dirección</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:12px;">
+          <label class="sp-cream-input-row"><input id="sp-new-addr-label" type="text" value="Casa" placeholder="Nombre (Casa, Trabajo, Consorcio)"></label>
+          <label class="sp-cream-input-row"><input id="sp-new-addr-street" type="text" placeholder="Calle y altura (ej: Bv. España 450)"></label>
+          <label class="sp-cream-input-row"><input id="sp-new-addr-notes" type="text" placeholder="Piso / Depto / Referencias"></label>
+          <button type="button" class="sp-btn-pill-green" onclick="SademyPP.saveNewAddress()">Guardar dirección</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M23 / P17: MEDIOS DE PAGO -->
+    <section id="sp-screen-medios-pago" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:740px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('cuenta')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Medios de pago</h1>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h1 class="sp-desktop-only" style="margin:0;font-size:28px;font-weight:800;">Medios de pago protegidos</h1>
+          <button type="button" class="sp-pc-btn verde" onclick="SademyPP.goScreen('agregar-pago')">+ Agregar medio</button>
+        </div>
+        <div id="sp-medios-pago-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- M30: AGREGAR MEDIO DE PAGO -->
+    <section id="sp-screen-agregar-pago" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:580px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('medios-pago')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Agregar medio de pago</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:12px;">
+          <label class="sp-cream-input-row">
+            <select id="sp-new-pay-type" style="width:100%;border:0;background:transparent;font:inherit;font-weight:700;outline:none;">
+              <option value="Mercado Pago">Mercado Pago (Dinero en cuenta / QR)</option>
+              <option value="Visa Débito">Tarjeta Visa Débito</option>
+              <option value="Mastercard Crédito">Tarjeta Mastercard Crédito</option>
+              <option value="Transferencia CBU/CVU">Transferencia bancaria CBU/CVU</option>
+            </select>
+          </label>
+          <label class="sp-cream-input-row"><input id="sp-new-pay-label" type="text" placeholder="Últimos 4 dígitos o Alias (ej: 4829 o carlos.mp)"></label>
+          <button type="button" class="sp-btn-pill-green" onclick="SademyPP.saveNewPaymentMethod()">Guardar medio de pago</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M24 / P18: AYUDA + M32..M34 ARTÍCULOS -->
+    <section id="sp-screen-ayuda" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:780px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('cuenta')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Ayuda</h1>
+        </div>
+        <h1 class="sp-desktop-only" style="margin:0 0 14px;font-size:28px;font-weight:800;">Centro de ayuda</h1>
+        <div id="sp-ayuda-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </section>
+
+    <section id="sp-screen-ayuda-articulo" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:740px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.goScreen('ayuda')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title" id="sp-ayuda-art-title">Ayuda</h1>
+        </div>
+        <div id="sp-ayuda-art-body" class="sp-pub-card" style="padding:24px;border-radius:26px;"></div>
+      </div>
+    </section>
+
+    <!-- M31: PRO RETIRAR DINERO -->
+    <section id="sp-screen-pro-retirar" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:600px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.openProPanel('cobros')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Retirar dinero</h1>
+        </div>
+        <div id="sp-pro-retirar-card" class="sp-pub-card" style="padding:24px;border-radius:26px;display:flex;flex-direction:column;gap:14px;"></div>
+      </div>
+    </section>
+
+    <!-- M15: PRO EDITAR PERFIL PÚBLICO -->
+    <section id="sp-screen-pro-editar-perfil" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:640px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.openProPanel('perfil')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Editar perfil público</h1>
+        </div>
+        <div class="sp-pub-card" style="padding:22px;border-radius:26px;display:flex;flex-direction:column;gap:12px;">
+          <div class="sp-pro-field"><label>Nombre visible</label><div class="sp-pro-field-box"><input id="sp-edit-pub-name" type="text"></div></div>
+          <div class="sp-pro-field"><label>Oficio</label><div class="sp-pro-field-box"><input id="sp-edit-pub-trade" type="text"></div></div>
+          <div class="sp-pro-field"><label>Sobre mí</label><div class="sp-pro-field-box"><textarea id="sp-edit-pub-bio" rows="3"></textarea></div></div>
+          <div class="sp-pro-field"><label>Zona de trabajo</label><div class="sp-pro-field-box"><input id="sp-edit-pub-zone" type="text"></div></div>
+          <div class="sp-pro-field"><label>Horarios</label><div class="sp-pro-field-box"><input id="sp-edit-pub-hours" type="text"></div></div>
+          <button type="button" class="sp-btn-pill-green" onclick="SademyPP.saveProPublicEditScreen()">Guardar cambios →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- M26 / M35: SOLICITUD URGENTE PRO ACEPTADA / RECHAZADA -->
+    <section id="sp-screen-pro-solicitud-estado" class="sp-screen">
+      <div class="sp-mob-body sp-subhead-wrap sp-scroll-clean" style="max-width:620px;padding-bottom:96px;">
+        <div class="sp-mob-top-bar">
+          <button type="button" class="sp-back-circle" onclick="SademyPP.openProPanel('resumen')" aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#131B22" stroke-width="2.3"><path d="m15 5-7 7 7 7"></path></svg></button>
+          <h1 class="sp-mob-top-title">Estado de la solicitud</h1>
+        </div>
+        <div id="sp-pro-solicitud-estado-card" class="sp-pub-card" style="padding:26px;border-radius:26px;display:flex;flex-direction:column;gap:14px;"></div>
+      </div>
     </section>
 
   </div>

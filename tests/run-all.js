@@ -137,6 +137,99 @@ async function testVercelRouter() {
     assert.ok(resGooglePro.statusCode === 200 || resGooglePro.statusCode === 201, '/api/auth/google pro must succeed');
     assert.strictEqual(resGooglePro.body.user.role, 'pro');
     assert.ok(resGooglePro.body.token, '/api/auth/google must issue JWT token');
+
+    // Verify 67-screen shell screens & Sademy.html parity markers exist in index.html
+    const requiredScreens = [
+      'sp-screen-armar-pedido', 'sp-screen-pedido-urgente', 'sp-screen-presupuestos',
+      'sp-screen-calificar', 'sp-screen-actividad', 'sp-screen-mis-pedidos',
+      'sp-screen-chat', 'sp-screen-armar-presupuesto', 'sp-screen-garantia',
+      'sp-screen-reclamo-nuevo', 'sp-screen-reclamo-detalle', 'sp-screen-reclamo-resuelto',
+      'sp-screen-avisos', 'sp-screen-resenas', 'sp-screen-direcciones',
+      'sp-screen-medios-pago', 'sp-screen-ayuda', 'sp-screen-pro-retirar',
+      'sp-screen-pro-editar-perfil', 'sp-screen-pro-solicitud-estado'
+    ];
+    for (const sid of requiredScreens) {
+      assert.ok(indexHtml.includes(`id="${sid}"`), `Missing screen ${sid} in index.html`);
+    }
+    assert.ok(indexHtml.includes('Garantía del profesional'), 'Must reflect Garantía del profesional copy');
+    assert.ok(indexHtml.includes('Armar pedido'), 'Home must include Armar pedido CTA');
+
+    // End-to-end API flow: create order -> quote -> accept quote -> open dispute -> resolve dispute + chat quote + CRM expense
+    const resNewOrd = makeMockRes();
+    await router({
+      method: 'POST',
+      url: '/api/router?__path=orders',
+      query: { __path: 'orders' },
+      headers: { 'content-type': 'application/json' },
+      body: { id: 'ORD-TEST-67', title: 'Cambiar térmica 25A', category: 'electricidad', address: 'Av. Sarmiento 1250', pin: '4321' }
+    }, resNewOrd);
+    assert.strictEqual(resNewOrd.statusCode, 201);
+    assert.strictEqual(resNewOrd.body.order.id, 'ORD-TEST-67');
+
+    const resAcceptQ = makeMockRes();
+    await router({
+      method: 'PATCH',
+      url: '/api/router?__path=orders',
+      query: { __path: 'orders' },
+      headers: { 'content-type': 'application/json' },
+      body: { action: 'accept-quote', orderId: 'ORD-TEST-67', proName: 'Marcos R.', amount: 22800, warrantyMonths: 6, paid: true }
+    }, resAcceptQ);
+    assert.strictEqual(resAcceptQ.statusCode, 200);
+    assert.strictEqual(resAcceptQ.body.order.paid, true);
+    assert.strictEqual(resAcceptQ.body.order.warrantyMonths, 6);
+
+    const resDispute = makeMockRes();
+    await router({
+      method: 'PATCH',
+      url: '/api/router?__path=orders',
+      query: { __path: 'orders' },
+      headers: { 'content-type': 'application/json' },
+      body: { action: 'open-dispute', orderId: 'ORD-TEST-67', reason: 'Sigue haciendo falso contacto' }
+    }, resDispute);
+    assert.strictEqual(resDispute.statusCode, 200);
+    assert.strictEqual(resDispute.body.order.dispute.status, 'Esperando respuesta del profesional');
+
+    const resResolve = makeMockRes();
+    await router({
+      method: 'PATCH',
+      url: '/api/router?__path=orders',
+      query: { __path: 'orders' },
+      headers: { 'content-type': 'application/json' },
+      body: { action: 'resolve-dispute', orderId: 'ORD-TEST-67', resolution: 'resolved' }
+    }, resResolve);
+    assert.strictEqual(resResolve.statusCode, 200);
+    assert.strictEqual(resResolve.body.order.completed, true);
+
+    const resChatQuote = makeMockRes();
+    await router({
+      method: 'POST',
+      url: '/api/router?__path=chat',
+      query: { __path: 'chat' },
+      headers: { 'content-type': 'application/json' },
+      body: {
+        thread: 'Thread-Test-67',
+        sender: 'worker',
+        text: 'Te mando presupuesto',
+        quote: { quoteId: 'q-test-67', title: 'Térmica 25A', totalPrice: 22800, warrantyMonths: 6 }
+      }
+    }, resChatQuote);
+    assert.strictEqual(resChatQuote.statusCode, 201);
+    assert.ok(resChatQuote.body.message.quote && resChatQuote.body.message.quote.totalPrice === 22800);
+
+    const resCrmExp = makeMockRes();
+    await router({
+      method: 'POST',
+      url: '/api/router?__path=professionals',
+      query: { __path: 'professionals' },
+      headers: { 'content-type': 'application/json' },
+      body: {
+        action: 'crm-save-expense',
+        userId: 'usr-pro-001',
+        expense: { concept: 'Disyuntor 40A', amount: 14500, category: 'Materiales y Repuestos' }
+      }
+    }, resCrmExp);
+    assert.strictEqual(resCrmExp.statusCode, 200);
+    assert.ok(Array.isArray(resCrmExp.body.proExpenses) && resCrmExp.body.proExpenses.some(e => e.concept === 'Disyuntor 40A'));
   } finally {
     fs.writeFileSync(dbPath, dbBackup, 'utf8');
   }
